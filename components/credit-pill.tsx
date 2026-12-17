@@ -11,7 +11,22 @@ export function CreditPillFallback() {
 }
 
 export async function CreditPill() {
-  const balance = await getBalanceOnce(await getAuthContext())
+  let balance
+  try {
+    balance = await getBalanceOnce(await getAuthContext())
+  } catch (e) {
+    // Never let a credits hiccup break every /app page: log the code only, show a neutral pill.
+    console.error('credits: balance unavailable', (e as { code?: unknown } | null)?.code ?? 'unknown')
+    return (
+      <Link
+        href="/app/activity"
+        className={`${PILL} min-w-[176px] justify-center text-muted hover:bg-stage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}
+        data-testid="credit-pill"
+      >
+        <span className="font-medium text-ink">Credits</span>
+      </Link>
+    )
+  }
   return (
     <Link
       href="/app/activity"

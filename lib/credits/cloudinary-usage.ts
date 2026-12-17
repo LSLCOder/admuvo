@@ -8,7 +8,7 @@ type Metric = { used_percent?: unknown }
 // guard fails open. The Admin API usage response is untyped (`any`) in the SDK.
 export async function fetchCloudinaryUsage(): Promise<{ usedPercent: number }> {
   if (!process.env.CLOUDINARY_URL) throw new Error('CLOUDINARY_URL is not set')
-  const usage = await cloudinary.api.usage()
+  const usage = await cloudinary.api.usage({ timeout: 3000 })
 
   // Credit-based plans report `credits.used_percent`.
   const credits = Number((usage?.credits as Metric | undefined)?.used_percent)

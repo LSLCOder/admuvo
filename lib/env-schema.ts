@@ -18,9 +18,9 @@ const envSchema = z
     CREDITS_ORG_MONTHLY: nonNegativeInt.optional(),
     CREDITS_WELCOME_BONUS: nonNegativeInt.optional(),
     CLOUDINARY_BUDGET_PAUSE_PERCENT: nonNegativeInt
-      .refine((v) => Number(v) <= 100)
+      .refine((v) => Number(v) >= 1 && Number(v) <= 100)
       .optional(),
-    RECEIPT_STUCK_MINUTES: nonNegativeInt.optional(),
+    RECEIPT_STUCK_MINUTES: nonNegativeInt.refine((v) => Number(v) >= 1).optional(),
     CLOUDINARY_URL: z.string().optional(),
     VERCEL_ENV: z.string().optional(),
     CRON_SECRET: z.string().optional(),

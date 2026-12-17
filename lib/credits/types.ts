@@ -10,6 +10,7 @@ export type ReserveResult =
   | { ok: false; error: 'budget_paused' }
   | { ok: false; error: 'key_conflict' }
   | { ok: false; error: 'unknown_action' }
+  | { ok: false; error: 'invalid_key' }
 
 export type ReserveInput = { action: string; idempotencyKey: string; projectId?: string }
 

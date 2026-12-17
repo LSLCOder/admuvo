@@ -12,11 +12,19 @@ export type SettleResult = { changed: boolean; status: ReceiptState }
  * row, and only that one may write refunds, in the same transaction. Later calls change nothing and
  * report the receipt's current status.
  */
-export async function settle(receiptId: string, outcome: 'done' | 'failed', reason?: string): Promise<SettleResult> {
+export async function settle(
+  receiptId: string,
+  outcome: 'done' | 'failed',
+  reason?: string,
+  opts?: { expectedWorkspaceId?: string },
+): Promise<SettleResult> {
   const status = outcome === 'done' ? 'DONE' : 'FAILED'
   return db.$transaction(async (tx): Promise<SettleResult> => {
     const receipt = await tx.receipt.findUnique({ where: { id: receiptId }, select: { workspaceId: true } })
-    if (!receipt) throw new Error('receipt not found')
+    // A receipt of another workspace looks exactly like an unknown one (no information leak).
+    if (!receipt || (opts?.expectedWorkspaceId !== undefined && receipt.workspaceId !== opts.expectedWorkspaceId)) {
+      throw new Error('receipt not found')
+    }
     // Same lock order as reserve(): workspace row first. Taken for both outcomes (cheap, and it keeps
     // settle, reserve and the month rollover for one workspace strictly serialized).
     await lockWorkspace(tx, receipt.workspaceId)

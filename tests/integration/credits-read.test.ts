@@ -64,7 +64,7 @@ describe('getBalance', () => {
     expect((await getBalance(ctx)).paused).toBe(true)
   })
 
-  it('CR-13 a negative ledger bucket is never displayed below zero', async () => {
+  it('CR-9 a negative ledger bucket is never displayed below zero', async () => {
     const ctx = await makeCtx('ORG', uid())
     await grant(ctx.workspaceId, 'MONTHLY', 30)
     await db.creditEntry.create({ data: { workspaceId: ctx.workspaceId, kind: 'RESERVE', bucket: 'MONTHLY', amount: -35 } })

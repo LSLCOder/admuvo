@@ -335,4 +335,15 @@ describe('sweepStuck()', () => {
       }
     }
   })
+
+  it('CR-6 settle with a different expectedWorkspaceId throws "receipt not found" and writes nothing', async () => {
+    const ctx = await makeCtx('ORG', uid())
+    const other = await makeCtx('ORG', uid())
+    await grant(ctx.workspaceId, 'MONTHLY', 10)
+    const id = await charge(ctx, 'recolor', 'xw')
+    await expect(settle(id, 'failed', 'x', { expectedWorkspaceId: other.workspaceId })).rejects.toThrow('receipt not found')
+    expect((await receipt(id)).status).toBe('WAITING')
+    expect(await refunds(id)).toHaveLength(0)
+    expect((await settle(id, 'done', undefined, { expectedWorkspaceId: ctx.workspaceId })).changed).toBe(true)
+  })
 })

@@ -17,4 +17,15 @@ describe('env', () => {
     const env = parseEnv({ DATABASE_URL: 'x', NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk', CLERK_SECRET_KEY: 'sk' })
     expect(env.CLERK_SECRET_KEY).toBe('sk')
   })
+  const base = { DATABASE_URL: 'x', NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk', CLERK_SECRET_KEY: 'sk' }
+  it('CR-17 RECEIPT_STUCK_MINUTES must be >= 1', () => {
+    expect(() => parseEnv({ ...base, RECEIPT_STUCK_MINUTES: '0' })).toThrow('RECEIPT_STUCK_MINUTES')
+    expect(parseEnv({ ...base, RECEIPT_STUCK_MINUTES: '1' }).RECEIPT_STUCK_MINUTES).toBe('1')
+  })
+  it('CR-17 CLOUDINARY_BUDGET_PAUSE_PERCENT must be 1..100', () => {
+    expect(() => parseEnv({ ...base, CLOUDINARY_BUDGET_PAUSE_PERCENT: '0' })).toThrow('CLOUDINARY_BUDGET_PAUSE_PERCENT')
+    expect(() => parseEnv({ ...base, CLOUDINARY_BUDGET_PAUSE_PERCENT: '101' })).toThrow('CLOUDINARY_BUDGET_PAUSE_PERCENT')
+    expect(parseEnv({ ...base, CLOUDINARY_BUDGET_PAUSE_PERCENT: '100' }).CLOUDINARY_BUDGET_PAUSE_PERCENT).toBe('100')
+    expect(parseEnv({ ...base, CLOUDINARY_BUDGET_PAUSE_PERCENT: '1' }).CLOUDINARY_BUDGET_PAUSE_PERCENT).toBe('1')
+  })
 })

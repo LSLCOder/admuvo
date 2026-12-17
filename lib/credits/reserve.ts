@@ -14,6 +14,8 @@ import { TX_OPTIONS, type ReserveInput, type ReserveResult } from '@/lib/credits
  * serialized: a duplicate key always sees the first receipt and replays it.
  */
 export async function reserve(ctx: AuthContext, input: ReserveInput): Promise<ReserveResult> {
+  const keyLength = input.idempotencyKey.length
+  if (keyLength < 1 || keyLength > 200) return { ok: false, error: 'invalid_key' }
   const cost = priceOf(input.action)
   if (cost === null) return { ok: false, error: 'unknown_action' }
   const action = toPaidActionEnum(input.action as PaidActionKey)

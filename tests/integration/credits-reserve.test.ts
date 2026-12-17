@@ -174,9 +174,8 @@ describe('reserve()', () => {
     let release!: () => void
     const isLocked = new Promise<void>((r) => (locked = r))
     const released = new Promise<void>((r) => (release = r))
-    // FOR NO KEY UPDATE conflicts with lockWorkspace's FOR UPDATE but NOT with the FOR KEY SHARE that
-    // the Receipt/CreditEntry foreign-key checks take, so reserve() only blocks here if it really
-    // calls lockWorkspace().
+    // FOR NO KEY UPDATE conflicts with lockWorkspace's FOR UPDATE, so reserve() only blocks here
+    // if it really calls lockWorkspace(). (The schema has no foreign keys, so no KEY SHARE locks.)
     const holder = db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM ${qualifiedTable('Workspace')} WHERE id = ${ctx.workspaceId} FOR NO KEY UPDATE`
       locked()
@@ -310,5 +309,15 @@ describe('reserve()', () => {
     expect(budget.getBudgetStatus).not.toHaveBeenCalled()
     expect(await receipts(ctx.workspaceId)).toHaveLength(0)
     expect(await entries(ctx.workspaceId)).toHaveLength(0)
+  })
+
+  it('CR-3 an empty or over-long idempotency key is rejected before any DB access', async () => {
+    const ctx = await makeCtx('ORG', uid())
+    await grant(ctx.workspaceId, 'MONTHLY', 10)
+    expect(await reserve(ctx, { action: 'recolor', idempotencyKey: '' })).toEqual({ ok: false, error: 'invalid_key' })
+    expect(await reserve(ctx, { action: 'recolor', idempotencyKey: 'k'.repeat(201) })).toEqual({ ok: false, error: 'invalid_key' })
+    expect(await db.receipt.count({ where: { workspaceId: ctx.workspaceId } })).toBe(0)
+    const ok = await reserve(ctx, { action: 'recolor', idempotencyKey: 'k'.repeat(200) })
+    expect(ok.ok).toBe(true)
   })
 })
