@@ -74,10 +74,11 @@ export async function ensureMonthRolled(tx: Tx, ctx: AuthContext): Promise<void>
  */
 export async function ensureMonthRolledFor(tx: Tx, workspaceId: string): Promise<void> {
   const ws = await tx.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { kind: true, clerkUserId: true } })
+  if (ws.kind === 'PERSONAL' && !ws.clerkUserId) throw new Error('personal workspace without clerkUserId')
   await ensureMonthRolled(tx, {
     workspaceId,
     workspaceKind: ws.kind,
-    userId: ws.kind === 'PERSONAL' ? ws.clerkUserId! : '',
+    userId: ws.clerkUserId ?? '',
     role: 'admin',
   })
 }

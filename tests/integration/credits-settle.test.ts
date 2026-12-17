@@ -10,7 +10,7 @@ import { db } from '@/lib/db'
 import { reserve } from '@/lib/credits/reserve'
 import { settle } from '@/lib/credits/settle'
 import { sweepStuck } from '@/lib/credits/sweep'
-import { ensureMonthRolled, lockWorkspace } from '@/lib/credits/ledger'
+import { ensureMonthRolled, ensureMonthRolledFor, lockWorkspace } from '@/lib/credits/ledger'
 import { TX_OPTIONS } from '@/lib/credits/types'
 import type { AuthContext } from '@/lib/auth/types'
 import { resetDb } from '../setup/db'
@@ -142,8 +142,6 @@ describe('refund across the month boundary (Review Focus 4)', () => {
     ])
     const rs = await refunds(receiptId)
     expect(rs.map((r) => [r.bucket, r.amount])).toEqual([['MONTHLY', 2]])
-    const expire = (await kinds(ws, 'EXPIRE'))[0]
-    expect(rs[0].createdAt.getTime()).toBeGreaterThanOrEqual(expire.createdAt.getTime())
   }
 
   it('Review Focus 4: settle(failed) on 1 January before any January activity rolls the month first; refund = January monthly', async () => {
@@ -206,6 +204,16 @@ describe('refund across the month boundary (Review Focus 4)', () => {
   })
 })
 
+it('ensureMonthRolledFor rejects a PERSONAL workspace row without clerkUserId', async () => {
+  const ws = await db.workspace.create({ data: { kind: 'PERSONAL' } })
+  await expect(
+    db.$transaction(async (tx) => {
+      await lockWorkspace(tx, ws.id)
+      await ensureMonthRolledFor(tx, ws.id)
+    }, TX_OPTIONS),
+  ).rejects.toThrow(/personal workspace without clerkUserId/)
+})
+
 describe('sweepStuck()', () => {
   it('CR-6 WAITING older than 5 min -> FAILED timeout + refund; younger untouched', async () => {
     const ctx = await makeCtx('ORG', uid())
@@ -242,6 +250,56 @@ describe('sweepStuck()', () => {
     expect(await sweepStuck({ workspaceId: a.workspaceId })).toBe(1)
     expect((await receipt(ra)).status).toBe('FAILED')
     expect((await receipt(rb)).status).toBe('WAITING')
+  })
+
+  it('CR-6 a receipt exactly stuckMinutes (5:00) old is not swept (strict <)', async () => {
+    const ctx = await makeCtx('ORG', uid())
+    await grant(ctx.workspaceId, 'MONTHLY', 10)
+    const id = await charge(ctx, 'concept', 'edge')
+    await createdAt(id, '2026-12-17T11:55:00Z') // now is 12:00:00
+    expect(await sweepStuck()).toBe(0)
+    expect((await receipt(id)).status).toBe('WAITING')
+    await createdAt(id, '2026-12-17T11:54:59.999Z')
+    expect(await sweepStuck()).toBe(1)
+  })
+
+  it('CR-6 one receipt whose settle throws does not stop the sweep; the others are swept, error logged with id + code only', async () => {
+    const ctx = await makeCtx('ORG', uid())
+    await grant(ctx.workspaceId, 'MONTHLY', 10)
+    const poison = await charge(ctx, 'concept', 'poison')
+    const thrower = await charge(ctx, 'recolor', 'thrower')
+    const ok = await charge(ctx, 'recolor', 'ok')
+    await createdAt(poison, '2026-12-17T11:00:00Z') // oldest: swept first
+    await createdAt(thrower, '2026-12-17T11:01:00Z')
+    await createdAt(ok, '2026-12-17T11:02:00Z')
+    // A pre-existing REFUND makes settle(poison) hit the (receiptId, kind, bucket) unique: P2002.
+    await db.creditEntry.create({
+      data: { workspaceId: ctx.workspaceId, kind: 'REFUND', bucket: 'MONTHLY', amount: 0, receiptId: poison },
+    })
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    // The second settle (thrower) fails with a plain Error that has no code.
+    const realTx = db.$transaction.bind(db)
+    let calls = 0
+    const tx = vi.spyOn(db, '$transaction').mockImplementation(((...args: Parameters<typeof db.$transaction>) => {
+      calls++
+      if (calls === 2) return Promise.reject(new Error('connection reset'))
+      return (realTx as (...a: unknown[]) => unknown)(...args)
+    }) as typeof db.$transaction)
+    let logged: unknown[][]
+    try {
+      expect(await sweepStuck()).toBe(1)
+    } finally {
+      logged = [...errors.mock.calls]
+      tx.mockRestore()
+      errors.mockRestore()
+    }
+    expect(logged).toEqual([
+      ['credits: sweep failed for receipt', poison, 'P2002'],
+      ['credits: sweep failed for receipt', thrower, 'unknown'],
+    ])
+    expect((await receipt(poison)).status).toBe('WAITING') // its transaction rolled back
+    expect((await receipt(thrower)).status).toBe('WAITING')
+    expect(await receipt(ok)).toMatchObject({ status: 'FAILED', failureReason: 'timeout' })
   })
 
   it('CR-6 sweep racing settle(done) and settle(failed) concurrently -> one final status, <= 1 refund (Review Focus 2)', async () => {

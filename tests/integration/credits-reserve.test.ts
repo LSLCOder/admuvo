@@ -11,6 +11,7 @@ import { db } from '@/lib/db'
 import { reserve } from '@/lib/credits/reserve'
 import { bucketBalances, ensureMonthRolled, lockWorkspace } from '@/lib/credits/ledger'
 import { TX_OPTIONS } from '@/lib/credits/types'
+import { qualifiedTable } from '@/lib/db-tables'
 import { resetDb } from '../setup/db'
 import { balances, grant, makeCtx, uid } from './helpers/credits'
 
@@ -173,8 +174,11 @@ describe('reserve()', () => {
     let release!: () => void
     const isLocked = new Promise<void>((r) => (locked = r))
     const released = new Promise<void>((r) => (release = r))
+    // FOR NO KEY UPDATE conflicts with lockWorkspace's FOR UPDATE but NOT with the FOR KEY SHARE that
+    // the Receipt/CreditEntry foreign-key checks take, so reserve() only blocks here if it really
+    // calls lockWorkspace().
     const holder = db.$transaction(async (tx) => {
-      await lockWorkspace(tx, ctx.workspaceId)
+      await tx.$queryRaw`SELECT id FROM ${qualifiedTable('Workspace')} WHERE id = ${ctx.workspaceId} FOR NO KEY UPDATE`
       locked()
       await released
     }, TX_OPTIONS)
@@ -184,8 +188,22 @@ describe('reserve()', () => {
     const pending = reserve(ctx, { action: 'recolor', idempotencyKey: 'blocked' }).finally(() => {
       settled = true
     })
-    await new Promise((r) => setTimeout(r, 300))
+    // Deterministic: wait until Postgres reports a backend blocked on a lock for the Workspace
+    // FOR UPDATE (reserve's lockWorkspace). If reserve finishes first, it never took the lock.
+    const blockedOnWorkspaceLock = async () => {
+      const [row] = await db.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM pg_stat_activity
+        WHERE wait_event_type = 'Lock' AND query LIKE '%"Workspace"%FOR UPDATE%'`
+      return row.n > 0
+    }
+    const deadline = performance.now() + 10_000 // Date is faked in this file
+    let blocked = false
+    while (!settled && performance.now() < deadline) {
+      if ((blocked = await blockedOnWorkspaceLock())) break
+      await new Promise((r) => setTimeout(r, 25))
+    }
     expect(settled).toBe(false)
+    expect(blocked).toBe(true)
     expect(await receipts(ctx.workspaceId)).toHaveLength(0)
 
     release()
