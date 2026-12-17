@@ -66,3 +66,18 @@ export async function ensureMonthRolled(tx: Tx, ctx: AuthContext): Promise<void>
     data: plan.map((p) => ({ workspaceId, kind: p.kind, bucket: p.bucket, amount: p.amount, grantKey: p.grantKey })),
   })
 }
+
+/**
+ * ensureMonthRolled() for callers without an AuthContext (settle, sweeper): builds the context from
+ * the Workspace row. A personal workspace keeps its owner as userId, so the welcome check stays
+ * correct; an org workspace never gets a welcome grant, so its userId is unused. Caller holds the lock.
+ */
+export async function ensureMonthRolledFor(tx: Tx, workspaceId: string): Promise<void> {
+  const ws = await tx.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { kind: true, clerkUserId: true } })
+  await ensureMonthRolled(tx, {
+    workspaceId,
+    workspaceKind: ws.kind,
+    userId: ws.kind === 'PERSONAL' ? ws.clerkUserId! : '',
+    role: 'admin',
+  })
+}

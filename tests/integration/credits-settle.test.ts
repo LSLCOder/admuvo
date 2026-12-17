@@ -127,6 +127,85 @@ describe('settle()', () => {
   })
 })
 
+describe('refund across the month boundary (Review Focus 4)', () => {
+  const kinds = (workspaceId: string, kind: 'GRANT_MONTHLY' | 'GRANT_WELCOME' | 'EXPIRE') =>
+    db.creditEntry.findMany({ where: { workspaceId, kind }, orderBy: { grantKey: 'asc' } })
+
+  /** Asserts the January rollover happened once, before the refund, and the refund sits in MONTHLY. */
+  async function expectJanuaryWithRefund(ws: string, receiptId: string, allowance: number, decLeftover: number) {
+    expect((await kinds(ws, 'GRANT_MONTHLY')).map((g) => [g.grantKey, g.amount])).toEqual([
+      [`monthly:${ws}:2026-12`, allowance],
+      [`monthly:${ws}:2027-01`, allowance],
+    ])
+    expect((await kinds(ws, 'EXPIRE')).map((e) => [e.grantKey, e.bucket, e.amount])).toEqual([
+      [`expire:${ws}:2027-01`, 'MONTHLY', -decLeftover],
+    ])
+    const rs = await refunds(receiptId)
+    expect(rs.map((r) => [r.bucket, r.amount])).toEqual([['MONTHLY', 2]])
+    const expire = (await kinds(ws, 'EXPIRE'))[0]
+    expect(rs[0].createdAt.getTime()).toBeGreaterThanOrEqual(expire.createdAt.getTime())
+  }
+
+  it('Review Focus 4: settle(failed) on 1 January before any January activity rolls the month first; refund = January monthly', async () => {
+    at('2026-12-20T10:00:00Z')
+    const ctx = await makeCtx('ORG', uid())
+    const id = await charge(ctx, 'concept', 'dec') // December grant 30, reserve 2
+    expect(await balances(ctx.workspaceId)).toEqual({ monthly: 28, bonus: 0 })
+
+    at('2027-01-01T00:00:30Z')
+    expect(await settle(id, 'failed', 'late failure')).toEqual({ changed: true, status: 'FAILED' })
+    await expectJanuaryWithRefund(ctx.workspaceId, id, 30, 28)
+    const b = await balances(ctx.workspaceId)
+    expect(b).toEqual({ monthly: 30 + 2, bonus: 0 }) // January allowance + refund
+    expect(b.monthly + b.bonus).toBeLessThanOrEqual(30 + 0 + 2)
+
+    // Next January charge: no second grant or expiry, the refund is still there.
+    expect((await reserve(ctx, { action: 'recolor', idempotencyKey: 'jan' })).ok).toBe(true)
+    await expectJanuaryWithRefund(ctx.workspaceId, id, 30, 28)
+    expect(await balances(ctx.workspaceId)).toEqual({ monthly: 31, bonus: 0 })
+  })
+
+  it('Review Focus 4: the sweeper on 1 January refunds a stuck December receipt into January monthly', async () => {
+    at('2026-12-31T23:50:00Z')
+    const ctx = await makeCtx('ORG', uid())
+    const id = await charge(ctx, 'concept', 'dec')
+    await createdAt(id, '2026-12-31T23:50:00Z')
+
+    at('2027-01-01T00:00:30Z')
+    expect(await sweepStuck()).toBe(1)
+    expect(await receipt(id)).toMatchObject({ status: 'FAILED', failureReason: 'timeout' })
+    await expectJanuaryWithRefund(ctx.workspaceId, id, 30, 28)
+    expect(await balances(ctx.workspaceId)).toEqual({ monthly: 32, bonus: 0 })
+
+    expect((await reserve(ctx, { action: 'recolor', idempotencyKey: 'jan' })).ok).toBe(true)
+    await expectJanuaryWithRefund(ctx.workspaceId, id, 30, 28)
+    expect(await balances(ctx.workspaceId)).toEqual({ monthly: 31, bonus: 0 })
+  })
+
+  it('Review Focus 4: personal workspace refund on 1 January rolls the month without a second welcome bonus', async () => {
+    at('2026-12-20T10:00:00Z')
+    const ctx = await makeCtx('PERSONAL', uid())
+    const id = await charge(ctx, 'concept', 'dec') // December grant 20 + welcome 10, reserve 2 monthly
+    expect(await balances(ctx.workspaceId)).toEqual({ monthly: 18, bonus: 10 })
+
+    at('2027-01-01T00:00:30Z')
+    expect(await settle(id, 'failed')).toEqual({ changed: true, status: 'FAILED' })
+    await expectJanuaryWithRefund(ctx.workspaceId, id, 20, 18)
+    expect((await kinds(ctx.workspaceId, 'GRANT_WELCOME')).map((w) => w.grantKey)).toEqual([`welcome:${ctx.userId}`])
+    expect(await balances(ctx.workspaceId)).toEqual({ monthly: 22, bonus: 10 })
+  })
+
+  it('Review Focus 4: settle(done) in January writes no rollover', async () => {
+    at('2026-12-20T10:00:00Z')
+    const ctx = await makeCtx('ORG', uid())
+    const id = await charge(ctx, 'concept', 'dec')
+    at('2027-01-01T00:00:30Z')
+    expect(await settle(id, 'done')).toEqual({ changed: true, status: 'DONE' })
+    expect(await kinds(ctx.workspaceId, 'GRANT_MONTHLY')).toHaveLength(1)
+    expect(await kinds(ctx.workspaceId, 'EXPIRE')).toHaveLength(0)
+  })
+})
+
 describe('sweepStuck()', () => {
   it('CR-6 WAITING older than 5 min -> FAILED timeout + refund; younger untouched', async () => {
     const ctx = await makeCtx('ORG', uid())

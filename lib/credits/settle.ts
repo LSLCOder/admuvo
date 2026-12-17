@@ -1,6 +1,7 @@
 import 'server-only'
 import { db } from '@/lib/db'
 import { now } from '@/lib/credits/clock'
+import { ensureMonthRolledFor, lockWorkspace } from '@/lib/credits/ledger'
 import { TX_OPTIONS, type ReceiptState } from '@/lib/credits/types'
 
 export type SettleResult = { changed: boolean; status: ReceiptState }
@@ -14,16 +15,25 @@ export type SettleResult = { changed: boolean; status: ReceiptState }
 export async function settle(receiptId: string, outcome: 'done' | 'failed', reason?: string): Promise<SettleResult> {
   const status = outcome === 'done' ? 'DONE' : 'FAILED'
   return db.$transaction(async (tx): Promise<SettleResult> => {
+    const receipt = await tx.receipt.findUnique({ where: { id: receiptId }, select: { workspaceId: true } })
+    if (!receipt) throw new Error('receipt not found')
+    // Same lock order as reserve(): workspace row first. Taken for both outcomes (cheap, and it keeps
+    // settle, reserve and the month rollover for one workspace strictly serialized).
+    await lockWorkspace(tx, receipt.workspaceId)
+
     const { count } = await tx.receipt.updateMany({
       where: { id: receiptId, status: 'WAITING' },
       data: { status, settledAt: now(), failureReason: outcome === 'failed' ? (reason ?? null) : null },
     })
     if (count === 0) {
-      const current = await tx.receipt.findUnique({ where: { id: receiptId }, select: { status: true } })
-      if (!current) throw new Error('receipt not found')
+      const current = await tx.receipt.findUniqueOrThrow({ where: { id: receiptId }, select: { status: true } })
       return { changed: false, status: current.status }
     }
     if (outcome === 'failed') {
+      // Move the workspace into the current month first, so a refund of last month's charge lands in
+      // this month's MONTHLY bucket and is never expired by a later rollover (spec: refunds count as
+      // this month's monthly credits).
+      await ensureMonthRolledFor(tx, receipt.workspaceId)
       const reserved = await tx.creditEntry.findMany({
         where: { receiptId, kind: 'RESERVE' },
         select: { workspaceId: true, bucket: true, amount: true },
