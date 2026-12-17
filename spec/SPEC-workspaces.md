@@ -48,6 +48,7 @@ DB migrate all:   npm run db:migrate:deploy         (prisma migrate deploy for `
 DB migrate test:  npm run db:test:migrate           (deploy into the `test` schema only)
 Prisma client:    npx prisma generate
 ```
+Migrations connect over Neon's direct (non-pooled) host; the app uses the pooled URL.
 
 ## Project Structure (project-wide)
 ```

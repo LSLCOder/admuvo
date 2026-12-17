@@ -15,11 +15,11 @@ if (!process.env.DATABASE_URL) {
   process.exit(1)
 }
 
-const { withSchema } = await import('../lib/db-url.ts')
+const { withSchema, toDirectUrl } = await import('../lib/db-url.ts')
 const [mode, ...rest] = process.argv.slice(2)
 
 function prisma(schema, args) {
-  const env = { ...process.env, DATABASE_URL: withSchema(process.env.DATABASE_URL, schema) }
+  const env = { ...process.env, DATABASE_URL: withSchema(toDirectUrl(process.env.DATABASE_URL), schema) }
   const res = spawnSync('npx', ['prisma', ...args], { env, stdio: 'inherit', shell: true })
   return res.status ?? 1
 }
