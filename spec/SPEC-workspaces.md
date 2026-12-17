@@ -64,7 +64,7 @@ lib/
   auth/policy.ts                -> pure permission rules (can(...))
   <module>/                     -> one folder per later module (credits/, projects/, ...)
 prisma/schema.prisma, prisma/migrations/
-proxy.ts                        -> bare clerkMiddleware() + matcher
+proxy.ts                        -> clerkMiddleware(): protects /app(.*) with auth.protect() (redirect before render) + matcher
 tests/unit/                     -> pure logic, no network, no DB
 tests/integration/              -> real Postgres (`test` schema of the one Neon database), Clerk/Cloudinary/Anthropic faked
 e2e/                            -> Playwright journeys

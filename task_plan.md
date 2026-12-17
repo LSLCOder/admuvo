@@ -37,9 +37,9 @@ Phase 0
 
 ### Phase 1: workspaces (detailed plan: docs/superpowers/plans/2026-12-17-workspaces.md)
 - [x] W1 Tooling: deps, Vitest projects (unit / integration), Playwright, npm scripts; `lib/env.ts` - WS-11
-- [ ] W2 Prisma + Neon: `Workspace` model, `lib/db.ts`, test-DB reset helper, first migration
+- [x] W2 Prisma + Neon: `Workspace` model, `lib/db.ts`, test-DB reset helper, first migration
 - [x] W3 Role mapping + policy `can()` - WS-5, WS-6
-- [ ] W4 `getAuthContext()`, `Unauthorized`, workspace upsert under concurrency, `scoped()` helper - WS-2, WS-3, WS-4, WS-7
+- [x] W4 `getAuthContext()`, `Unauthorized`, workspace upsert under concurrency, `scoped()` helper - WS-2, WS-3, WS-4, WS-7
 - [ ] W5 Design tokens + fonts, `proxy.ts`, ClerkProvider (appearance), sign-in/up, app layout header with OrganizationSwitcher, team page, minimal landing; build passes - WS-12
 - [ ] W6 **[ASK]** Clerk instance settings: read + dry-run, then org creation limit 1 and membership limit 20 - WS-10 (config)
 - [ ] W7 E2E: `@clerk/testing` setup (**[ASK]** create 2 test users in the Clerk dev instance), journeys - WS-1, WS-8, WS-9, WS-10 (E2E)
@@ -106,6 +106,12 @@ Phase 0
 | Concepts, AI edits and renditions run in Route Handlers, not Server Actions | Next 16 dispatches Server Actions one at a time per client (bundled docs, guides/server-actions.md) |
 | One shared generative runner (G2) | Concepts, AI edits and resizes all use 423 polling + timeout + save-as-asset |
 | Integration tests run one file at a time in schema `test` of the single Neon database, truncated per file | User wants one database; a separate schema keeps tests from ever touching app data |
+
+## Global constraint added during build
+- **Raw SQL must name its schema.** On pooled Neon connections `current_schema()` is `public` even in
+  tests; Prisma only qualifies *model* queries with `test`. Every `$queryRaw` / `$executeRaw` (in tests
+  and in lib code such as the credits `FOR UPDATE` lock) must use a schema-qualified table name built
+  from `DB_SCHEMA || 'public'`, never a bare table name. Found in workspaces Task 4 (2026-12-17).
 
 ## Errors Encountered
 | Error | Resolution |
