@@ -7,11 +7,11 @@ criterion (WS-, CR-, PR-, GE-, CE-, FI-) has a passing test (or a recorded manua
 all pass.
 
 ## Next Step
-User sets the Clerk Dashboard per-user org creation limit to 1 (WS-10), decides how to integrate the
-`v1-workspaces` branch, then Phase 2 (credits): write docs/superpowers/plans/<date>-credits.md.
+Build credits (Phase 2) task by task with subagent-driven development; user still to set the Clerk
+Dashboard org creation limit to 1 (WS-10).
 
 ## Current Phase
-Phase 0
+Phase 2
 
 ## How this plan works
 - This file is the **roadmap**: every module's tasks with the success criteria each one proves, in
@@ -33,9 +33,9 @@ Phase 0
 - [ ] U4 Before Phase 5: a Claude Console account and `ANTHROPIC_API_KEY` (or `ant auth login`
       locally), with a spend limit set in the Console
 - [x] U5 Pick the execution method (subagent-driven)
-- **Status:** in_progress
+- **Status:** complete
 
-### Phase 1: workspaces (detailed plan: docs/superpowers/plans/2026-12-17-workspaces.md)
+### Phase 1: workspaces (merged to master 2026-12-17; detailed plan: docs/superpowers/plans/2026-12-17-workspaces.md)
 Note: built on branch `v1-workspaces`; all tasks reviewed; WS-10 E2E waits on the Dashboard creation limit.
 - [x] W1 Tooling: deps, Vitest projects (unit / integration), Playwright, npm scripts; `lib/env.ts` - WS-11
 - [x] W2 Prisma + Neon: `Workspace` model, `lib/db.ts`, test-DB reset helper, first migration
@@ -44,9 +44,9 @@ Note: built on branch `v1-workspaces`; all tasks reviewed; WS-10 E2E waits on th
 - [x] W5 Design tokens + fonts, `proxy.ts`, ClerkProvider (appearance), sign-in/up, app layout header with OrganizationSwitcher, team page, minimal landing; build passes - WS-12
 - [ ] W6 **[ASK]** (dev instance: orgs enabled + limit 20 done; per-user creation limit 1 = user sets in Dashboard) Clerk instance settings: read + dry-run, then org creation limit 1 and membership limit 20 - WS-10 (config)
 - [x] W7 E2E: `@clerk/testing` setup (**[ASK]** create 2 test users in the Clerk dev instance), journeys - WS-1, WS-8, WS-9, WS-10 (E2E)
-- **Status:** pending
+- **Status:** complete
 
-### Phase 2: credits
+### Phase 2: credits (detailed plan: docs/superpowers/plans/2026-12-17-credits.md; branch v1-credits)
 - [ ] C1 Config (allowances, bonus, pause %, stuck minutes) + price table - CR-10, CR-17
 - [ ] C2 `CreditEntry` / `Receipt` models + append-only trigger migration - CR-16
 - [ ] C3 Pure ledger math: bucket balances, monthly-first split, rollover/expiry amounts, `resetsAt` - CR-9 (unit), CR-11 (unit part)
@@ -54,7 +54,7 @@ Note: built on branch `v1-workspaces`; all tasks reviewed; WS-10 E2E waits on th
 - [ ] C5 `settle()`, `sweepStuck()`, `app/api/cron/daily` + `vercel.json` cron - CR-4, CR-5, CR-6, CR-15
 - [ ] C6 Budget guard (Cloudinary usage, 5 min cache, 1 h stale, fail-open) - CR-12
 - [ ] C7 `getBalance()` / `getActivity()`, CreditPill in header, `/app/activity` page - CR-13, CR-14
-- **Status:** pending
+- **Status:** in_progress
 
 ### Phase 3: projects
 - [ ] P1 Cloudinary server client + fake provider switch (`ADMUSE_FAKE_PROVIDERS`, refused when `VERCEL_ENV=production`)
