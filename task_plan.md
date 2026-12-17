@@ -114,6 +114,18 @@ Note: built on branch `v1-workspaces`; all tasks reviewed; WS-10 E2E waits on th
   and in lib code such as the credits `FOR UPDATE` lock) must use a schema-qualified table name built
   from `DB_SCHEMA || 'public'`, never a bare table name. Found in workspaces Task 4 (2026-12-17).
 
+## Deferred from workspaces (reviewed "can wait"; pick up in later phases)
+- Credits plan: vitest coverage threshold 100% branches for lib/auth/policy.ts and lib/credits/; withAuth
+  rethrow test with the first route handler; raw-SQL schema rule (above).
+- E2E: WS-9 assert a Members sub-path URL before reload; WS-10 `toHaveCount(0)` is near-tautological
+  (API check is the real one); `createdByAdmin` lists at most 100 orgs; broad member-button regex.
+- `npm run test:e2e` does not migrate schema `e2e`: run `npm run db:migrate:deploy` after new migrations.
+- Pin scaffold `typescript` / `@types/*` ranges; `engines.node`; tolerate missing `.env.local` in CI.
+- `/app(.*)` matcher also matches `/apple...` (use `/app(/.*)?`); `text-white` -> on-ink token; 44 px
+  header touch targets; `error.tsx` under `app/(app)/app`; personal team page hint when already in an org.
+- Clerk `auth.protect()` returns 404 (not a redirect) to non-document requests such as a bare curl;
+  browsers always get the 307. Use `-H 'Accept: text/html'` when testing with curl.
+
 ## Errors Encountered
 | Error | Resolution |
 |-------|------------|
