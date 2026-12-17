@@ -1,6 +1,13 @@
-import { clerkMiddleware } from '@clerk/nextjs/server'
+import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 
-export default clerkMiddleware({ signInUrl: '/sign-in', signUpUrl: '/sign-up' })
+const isApp = createRouteMatcher(['/app(.*)'])
+
+export default clerkMiddleware(
+  async (auth, req) => {
+    if (isApp(req)) await auth.protect()
+  },
+  { signInUrl: '/sign-in', signUpUrl: '/sign-up' },
+)
 
 export const config = {
   matcher: [

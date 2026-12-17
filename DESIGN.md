@@ -107,8 +107,8 @@ approves `lucide-react`.)*
 | **Toast** | Bottom center, ink background, white text, 4 s, with action link when useful ("Undo" not offered: versions are append-only). |
 
 ### Clerk components
-`<ClerkProvider appearance>` maps to the tokens: `colorPrimary` ink, `colorText` ink,
-`colorTextSecondary` muted, `colorBackground` surface, `borderRadius` 8 px, font Inter. Sign-in and
+`<ClerkProvider appearance>` maps to the tokens: `colorPrimary` ink, `colorForeground` ink,
+`colorMutedForeground` muted, `colorBackground` surface, `borderRadius` 8 px, font Inter. Sign-in and
 sign-up pages center the Clerk card on `bg` with the AdMuse wordmark above it.
 
 ## Screens (structure)
