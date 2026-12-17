@@ -1,0 +1,113 @@
+# Task Plan: AdMuse V1 build (stage 5 of WORKFLOW.md)
+
+## Goal
+Build AdMuse V1 exactly as specified in `spec/` and `DESIGN.md`, test-first, so that every success
+criterion (WS-, CR-, PR-, GE-, CE-, FI-) has a passing test (or a recorded manual check), and
+`npm run build`, `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run test:int`, `npm run test:e2e`
+all pass.
+
+## Next Step
+User reviews this roadmap and `docs/superpowers/plans/2026-12-17-workspaces.md`, chooses an
+execution method, and completes the Phase 0 user actions (Neon test branch + keys in `.env.local`).
+
+## Current Phase
+Phase 0
+
+## How this plan works
+- This file is the **roadmap**: every module's tasks with the success criteria each one proves, in
+  the approved build order. Each task is a TDD cycle (failing test -> code -> green -> commit).
+- Each module also gets a **detailed step plan** in `docs/superpowers/plans/`, written just before
+  that module is built, so it can use the real names and signatures of the code already written.
+  The first one (workspaces) is written now. A detailed plan that matches this roadmap and its spec
+  goes straight to building; anything that would change a spec comes back to the user first.
+- **Stop-and-ask points** are marked **[ASK]**: they spend real money or quota, change an external
+  service, or add something the specs didn't list.
+
+## Phases
+
+### Phase 0: Prerequisites (user actions)
+- [ ] U1 Create a Neon project with two branches; put `DATABASE_URL` (dev) and `DATABASE_URL_TEST`
+      (test branch) in `.env.local` yourself (Claude never reads the file)
+- [ ] U2 Put Clerk keys (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`) in `.env.local`
+- [ ] U3 Before Phase 3: `CLOUDINARY_URL`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`,
+      `NEXT_PUBLIC_CLOUDINARY_API_KEY`
+- [ ] U4 Before Phase 5: a Claude Console account and `ANTHROPIC_API_KEY` (or `ant auth login`
+      locally), with a spend limit set in the Console
+- [ ] U5 Pick the execution method (subagent-driven or native)
+- **Status:** in_progress
+
+### Phase 1: workspaces (detailed plan: docs/superpowers/plans/2026-12-17-workspaces.md)
+- [ ] W1 Tooling: deps, Vitest projects (unit / integration), Playwright, npm scripts; `lib/env.ts` - WS-11
+- [ ] W2 Prisma + Neon: `Workspace` model, `lib/db.ts`, test-DB reset helper, first migration
+- [ ] W3 Role mapping + policy `can()` - WS-5, WS-6
+- [ ] W4 `getAuthContext()`, `Unauthorized`, workspace upsert under concurrency, `scoped()` helper - WS-2, WS-3, WS-4, WS-7
+- [ ] W5 Design tokens + fonts, `proxy.ts`, ClerkProvider (appearance), sign-in/up, app layout header with OrganizationSwitcher, team page, minimal landing; build passes - WS-12
+- [ ] W6 **[ASK]** Clerk instance settings: read + dry-run, then org creation limit 1 and membership limit 20 - WS-10 (config)
+- [ ] W7 E2E: `@clerk/testing` setup (**[ASK]** create 2 test users in the Clerk dev instance), journeys - WS-1, WS-8, WS-9, WS-10 (E2E)
+- **Status:** pending
+
+### Phase 2: credits
+- [ ] C1 Config (allowances, bonus, pause %, stuck minutes) + price table - CR-10, CR-17
+- [ ] C2 `CreditEntry` / `Receipt` models + append-only trigger migration - CR-16
+- [ ] C3 Pure ledger math: bucket balances, monthly-first split, rollover/expiry amounts, `resetsAt` - CR-9 (unit), CR-11 (unit part)
+- [ ] C4 `reserve()`: workspace row lock, key replay / `key_conflict`, rollover + welcome grant, insufficient check - CR-1, CR-2, CR-3, CR-7, CR-8, CR-9, CR-11, CR-13
+- [ ] C5 `settle()`, `sweepStuck()`, `app/api/cron/daily` + `vercel.json` cron - CR-4, CR-5, CR-6, CR-15
+- [ ] C6 Budget guard (Cloudinary usage, 5 min cache, 1 h stale, fail-open) - CR-12
+- [ ] C7 `getBalance()` / `getActivity()`, CreditPill in header, `/app/activity` page - CR-13, CR-14
+- **Status:** pending
+
+### Phase 3: projects
+- [ ] P1 Cloudinary server client + fake provider switch (`ADMUSE_FAKE_PROVIDERS`, refused when `VERCEL_ENV=production`)
+- [ ] P2 Upload rules (shared pure checks) + `Project` / `UploadCount` / `AssetCleanup` models - PR-4
+- [ ] P3 `createUploadSignature()` + daily upload limit - PR-1, PR-6, PR-13
+- [ ] P4 `createProject()` with Admin API re-check, replay-safe - PR-2, PR-3, PR-5, PR-12
+- [ ] P5 `getProject` / list / rename / delete + asset cleanup in the daily cron - PR-7, PR-8, PR-9, PR-10, PR-11
+- [ ] P6 Pages `/app`, `/app/new`, `/app/projects/[id]` shell + E2E - PR-14, PR-15
+- **Status:** pending
+
+### Phase 4: generation
+- [ ] G0 **[ASK]** Spike (a few real generations): confirm generative AI works on the Cloudinary plan; try `background_removal -> dropshadow -> gen_background_replace`; record the result in findings.md
+- [ ] G1 Presets, prompt cleaner, transformation builder - GE-1, GE-2, GE-14
+- [ ] G2 Shared generative runner (423 polling, timeout, refusal mapping, save-as-asset), reused by chat-editing and finishing - GE-6, GE-7 (runner part)
+- [ ] G3 `GenerationRun` / `Concept` models + `POST /api/projects/[projectId]/concepts` - GE-3, GE-4, GE-5, GE-8, GE-9, GE-10, GE-11, GE-13
+- [ ] G4 Stale-pending read rule, describe step UI (presets, count picker, cost), concept cards + E2E - GE-12, GE-15, GE-16
+- [ ] G5 **[ASK]** Manual real-Cloudinary check - GE-17
+- **Status:** pending
+
+### Phase 5: chat-editing
+- [ ] E1 Command schema (zod) + `render.ts` (version state -> URL) - CE-1, CE-2
+- [ ] E2 `Version` / `Message` / `MessageCount` models + `chooseConcept` - CE-3
+- [ ] E3 `POST /api/projects/[projectId]/edits`: standard and headline commands, `clientKey` replay, parent checks, schema-only input - CE-4, CE-8, CE-12, CE-15
+- [ ] E4 AI edits through reserve/runner/settle + confirm cards - CE-5, CE-6, CE-7
+- [ ] E5 Claude parse (`claude-haiku-5-5`, structured output, 15 s timeout) + daily message cap + extra-command chips - CE-9, CE-10, CE-11
+- [ ] E6 Next-step chips, approve / clear, message history - CE-13, CE-14, CE-16
+- [ ] E7 Workspace UI: chat panel, quick controls, version timeline, branch picker, compare slider + E2E - CE-17
+- [ ] E8 **[ASK]** Manual eval with real Claude (about $0.02) - CE-18
+- **Status:** pending
+
+### Phase 6: finishing
+- [ ] F1 Headline layer (presets, positions, safe areas, scaling, escaping) - FI-5, FI-6
+- [ ] F2 `Rendition` / `ResizeCount` models, rendition transform, renditions route, padded fallbacks - FI-1, FI-2, FI-3, FI-4, FI-7, FI-9
+- [ ] F3 Download route - FI-8
+- [ ] F4 Finish tab UI: size tabs, headline panel, preview frames with safe zones, download menu + E2E - FI-10, FI-11, FI-12
+- [ ] F5 Landing page per DESIGN.md (Screens: Landing)
+- [ ] F6 **[ASK]** Manual real-Cloudinary check - FI-13
+- **Status:** pending
+
+### Phase 7: Whole-app verification (hand-off to WORKFLOW stage 6)
+- [ ] All commands green: build, tsc, lint, unit, integration, E2E
+- [ ] Criteria checklist: every WS/CR/PR/GE/CE/FI ID found in a test name or a recorded manual result
+- [ ] Next.js agent-feedback reporting pass (AGENTS.md), if candidates exist
+- **Status:** pending
+
+## Decisions Made
+| Decision | Rationale |
+|----------|-----------|
+| One roadmap + one detailed plan per module, written just in time | Six modules are independent subsystems; later plans can quote real signatures instead of guesses |
+| Concepts, AI edits and renditions run in Route Handlers, not Server Actions | Next 16 dispatches Server Actions one at a time per client (bundled docs, guides/server-actions.md) |
+| One shared generative runner (G2) | Concepts, AI edits and resizes all use 423 polling + timeout + save-as-asset |
+| Integration test files run one at a time against the Neon test branch, tables truncated per file | Real Postgres needed for locks and unique constraints; serial files avoid cross-test interference |
+
+## Errors Encountered
+| Error | Resolution |
+|-------|------------|
