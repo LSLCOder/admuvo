@@ -1,3 +1,5 @@
+import type { PaidAction } from '@/lib/generated/prisma/enums'
+
 // The only price table. Free actions never call reserve(); anything not here is rejected.
 export type PaidActionKey = 'concept' | 'background' | 'remove_object' | 'recolor'
 
@@ -12,8 +14,13 @@ export function priceOf(action: string): number | null {
   return Object.hasOwn(PRICES, action) ? PRICES[action as PaidActionKey] : null
 }
 
-export function toPaidActionEnum(
-  key: PaidActionKey,
-): 'CONCEPT' | 'BACKGROUND' | 'REMOVE_OBJECT' | 'RECOLOR' {
-  return key.toUpperCase() as 'CONCEPT' | 'BACKGROUND' | 'REMOVE_OBJECT' | 'RECOLOR'
+const ENUM_OF: Readonly<Record<PaidActionKey, PaidAction>> = {
+  concept: 'CONCEPT',
+  background: 'BACKGROUND',
+  remove_object: 'REMOVE_OBJECT',
+  recolor: 'RECOLOR',
+}
+
+export function toPaidActionEnum(key: PaidActionKey): PaidAction {
+  return ENUM_OF[key]
 }

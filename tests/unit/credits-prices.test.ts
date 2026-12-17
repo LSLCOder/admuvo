@@ -17,5 +17,7 @@ describe('credit prices', () => {
   it('CR-10 toPaidActionEnum maps keys to enum names', () => {
     expect(toPaidActionEnum('concept')).toBe('CONCEPT')
     expect(toPaidActionEnum('remove_object')).toBe('REMOVE_OBJECT')
+    expect(toPaidActionEnum('background')).toBe('BACKGROUND')
+    expect(toPaidActionEnum('recolor')).toBe('RECOLOR')
   })
 })

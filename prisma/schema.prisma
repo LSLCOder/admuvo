@@ -19,3 +19,61 @@ model Workspace {
   clerkOrgId  String?       @unique // set for ORG
   createdAt   DateTime      @default(now())
 }
+
+model CreditEntry {                 // append-only ledger; balance = SUM(amount)
+  id          String       @id @default(cuid())
+  workspaceId String
+  kind        CreditKind
+  bucket      CreditBucket          // MONTHLY or BONUS
+  amount      Int                   // + grant/refund, - reserve/expire
+  receiptId   String?               // set for RESERVE / REFUND
+  grantKey    String?      @unique  // e.g. "monthly:<workspaceId>:2026-12", "welcome:<clerkUserId>"
+  actorUserId String?
+  createdAt   DateTime     @default(now())
+
+  @@unique([receiptId, kind, bucket]) // at most one reserve and one refund per receipt and bucket
+  @@index([workspaceId, createdAt])
+}
+
+enum CreditKind {
+  GRANT_MONTHLY
+  GRANT_WELCOME
+  EXPIRE
+  RESERVE
+  REFUND
+}
+
+enum CreditBucket {
+  MONTHLY
+  BONUS
+}
+
+model Receipt {                     // one per paid action
+  id             String        @id @default(cuid())
+  workspaceId    String
+  actorUserId    String
+  idempotencyKey String                // created by the browser once per click (per concept: "<key>:<n>")
+  action         PaidAction
+  cost           Int
+  status         ReceiptStatus @default(WAITING)
+  failureReason  String?
+  projectId      String?
+  createdAt      DateTime      @default(now())
+  settledAt      DateTime?
+
+  @@unique([workspaceId, idempotencyKey])
+  @@index([status, createdAt])
+}
+
+enum PaidAction {
+  CONCEPT
+  BACKGROUND
+  REMOVE_OBJECT
+  RECOLOR
+}
+
+enum ReceiptStatus {
+  WAITING
+  DONE
+  FAILED
+}
