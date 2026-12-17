@@ -1,0 +1,31 @@
+import Link from 'next/link'
+import { getAuthContext } from '@/lib/auth/context'
+import { getBalance } from '@/lib/credits/read'
+import { formatResetDate } from '@/lib/credits/format'
+
+const PILL = 'inline-flex h-9 items-center rounded-full border border-border bg-surface px-3 text-[14px] whitespace-nowrap'
+
+/** Same size as the pill, shown while the balance loads (no layout shift). */
+export function CreditPillFallback() {
+  return <span className={`${PILL} min-w-[176px] bg-stage`} aria-hidden="true" />
+}
+
+export async function CreditPill() {
+  const balance = await getBalance(await getAuthContext())
+  return (
+    <Link
+      href="/app/activity"
+      className={`${PILL} min-w-[176px] justify-center text-muted hover:bg-stage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}
+      data-testid="credit-pill"
+    >
+      {balance.paused ? (
+        <span className="font-medium text-ink">Paused - AI busy</span>
+      ) : (
+        <>
+          <span className="font-medium tabular-nums text-credit">{balance.total}</span>
+          <span>{` credits · resets ${formatResetDate(balance.resetsAt)}`}</span>
+        </>
+      )}
+    </Link>
+  )
+}

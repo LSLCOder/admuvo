@@ -1,6 +1,8 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { OrganizationSwitcher, UserButton } from '@clerk/nextjs'
 import { ButtonLink } from '@/components/ui/button'
+import { CreditPill, CreditPillFallback } from '@/components/credit-pill'
 
 export function Wordmark() {
   return (
@@ -31,8 +33,9 @@ export function AppHeader() {
           afterSelectPersonalUrl="/app"
         />
         <div className="flex-1" aria-hidden="true" />
-        {/* Credit pill slot (task C7) */}
-        <div id="credit-slot" />
+        <Suspense fallback={<CreditPillFallback />}>
+          <CreditPill />
+        </Suspense>
         <ButtonLink href="/app/new" variant="primary">
           New project
         </ButtonLink>

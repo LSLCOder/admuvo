@@ -27,4 +27,12 @@ describe('withAuth', () => {
     expect(body.params).toEqual({ id: '7' })
     expect(body.ctx).toMatchObject({ userId: 'user_w', role: 'admin' })
   })
+
+  it('withAuth rethrows non-Unauthorized errors', async () => {
+    mockAuth.mockResolvedValue({ userId: 'user_w', orgId: null })
+    const handler = withAuth(async () => {
+      throw new Error('boom')
+    })
+    await expect(handler(new Request('http://x'), {} as never)).rejects.toThrow('boom')
+  })
 })
