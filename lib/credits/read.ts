@@ -1,4 +1,5 @@
 import 'server-only'
+import { cache } from 'react'
 import { db } from '@/lib/db'
 import { can } from '@/lib/auth/policy'
 import { Forbidden } from '@/lib/auth/errors'
@@ -41,6 +42,9 @@ export async function getBalance(ctx: AuthContext): Promise<Balance> {
   return { total: monthly + bonus, monthly, bonus, resetsAt: resetsAt(now()), paused }
 }
 
+/** One getBalance per request (the header pill and the page share it). Keyed by the cached AuthContext. */
+export const getBalanceOnce = cache(getBalance)
+
 function encodeCursor(row: { createdAt: Date; id: string }): string {
   return Buffer.from(JSON.stringify({ t: row.createdAt.toISOString(), i: row.id })).toString('base64url')
 }
@@ -78,10 +82,12 @@ export async function getActivity(
   const page = entries.slice(0, PAGE_SIZE)
 
   const receiptIds = [...new Set(page.flatMap((e) => (e.receiptId ? [e.receiptId] : [])))]
-  const receipts = await db.receipt.findMany({
-    where: { workspaceId: ctx.workspaceId, id: { in: receiptIds } },
-    select: { id: true, action: true, projectId: true, status: true },
-  })
+  const receipts = receiptIds.length
+    ? await db.receipt.findMany({
+        where: { workspaceId: ctx.workspaceId, id: { in: receiptIds } },
+        select: { id: true, action: true, projectId: true, status: true },
+      })
+    : []
   const byId = new Map(receipts.map((r) => [r.id, r]))
 
   const rows = page.map((e): ActivityRow => {

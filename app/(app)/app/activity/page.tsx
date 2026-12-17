@@ -2,7 +2,8 @@ import { Suspense } from 'react'
 import { auth } from '@clerk/nextjs/server'
 import { getAuthContext } from '@/lib/auth/context'
 import { resolveActorNames } from '@/lib/auth/actor-names'
-import { getActivity, getBalance } from '@/lib/credits/read'
+import { Forbidden } from '@/lib/auth/errors'
+import { getActivity, getBalanceOnce } from '@/lib/credits/read'
 import { formatResetDate } from '@/lib/credits/format'
 import { ActivityTable } from '@/components/activity-table'
 
@@ -10,10 +11,17 @@ async function ActivityContent({ searchParams }: { searchParams: Promise<{ [key:
   await auth.protect()
   const { cursor } = await searchParams
   const ctx = await getAuthContext()
-  const [balance, activity] = await Promise.all([
-    getBalance(ctx),
-    getActivity(ctx, { cursor: typeof cursor === 'string' ? cursor : undefined }),
-  ])
+  const cur = typeof cursor === 'string' ? cursor : undefined
+  let activity
+  try {
+    activity = await getActivity(ctx, { cursor: cur })
+  } catch (e) {
+    if (e instanceof Forbidden) {
+      return <p className="rounded-card border border-border bg-surface p-8 text-center text-[15px] text-muted">You can&apos;t view this workspace&apos;s credit activity.</p>
+    }
+    throw e
+  }
+  const balance = await getBalanceOnce(ctx)
   const names = await resolveActorNames(activity.rows.map((r) => r.actorUserId))
   return (
     <>
@@ -29,7 +37,7 @@ async function ActivityContent({ searchParams }: { searchParams: Promise<{ [key:
           </div>
         ))}
       </dl>
-      <ActivityTable rows={activity.rows} names={names} nextCursor={activity.nextCursor} />
+      <ActivityTable rows={activity.rows} names={names} nextCursor={activity.nextCursor} hasCursor={cur !== undefined} />
     </>
   )
 }

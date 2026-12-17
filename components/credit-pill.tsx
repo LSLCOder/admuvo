@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { getAuthContext } from '@/lib/auth/context'
-import { getBalance } from '@/lib/credits/read'
-import { formatResetDate } from '@/lib/credits/format'
+import { getBalanceOnce } from '@/lib/credits/read'
+import { creditsWord, formatResetDate } from '@/lib/credits/format'
 
 const PILL = 'inline-flex h-9 items-center rounded-full border border-border bg-surface px-3 text-[14px] whitespace-nowrap'
 
@@ -11,7 +11,7 @@ export function CreditPillFallback() {
 }
 
 export async function CreditPill() {
-  const balance = await getBalance(await getAuthContext())
+  const balance = await getBalanceOnce(await getAuthContext())
   return (
     <Link
       href="/app/activity"
@@ -23,7 +23,7 @@ export async function CreditPill() {
       ) : (
         <>
           <span className="font-medium tabular-nums text-credit">{balance.total}</span>
-          <span>{` credits · resets ${formatResetDate(balance.resetsAt)}`}</span>
+          <span>{` ${creditsWord(balance.total)} · resets ${formatResetDate(balance.resetsAt)}`}</span>
         </>
       )}
     </Link>

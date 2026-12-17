@@ -6,7 +6,7 @@ const STAMP = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
-  hour12: false,
+  hourCycle: 'h23',
   timeZone: 'UTC',
 })
 
@@ -15,6 +15,9 @@ export const formatResetDate = (d: Date): string => DAY.format(d)
 
 /** "Dec 17, 12:00 UTC". */
 export const formatStamp = (d: Date): string => `${STAMP.format(d)} UTC`
+
+/** "credit" for exactly 1, else "credits". */
+export const creditsWord = (n: number): string => (n === 1 ? 'credit' : 'credits')
 
 /** "+20" / "-2" / "0". */
 export function formatSigned(n: number): string {
