@@ -13,7 +13,7 @@ async function TeamContent() {
       </section>
     )
   }
-  return <OrganizationProfile />
+  return <OrganizationProfile path="/app/team" routing="path" />
 }
 
 export default function TeamPage() {

@@ -12,7 +12,9 @@
     "test:int": "vitest run --project integration",
     "test:all": "vitest run",
     "test:e2e": "playwright test",
-    "db:test:migrate": "node scripts/migrate-test.mjs"
+    "db:test:migrate": "node scripts/migrate.mjs deploy test",
+    "db:migrate:deploy": "node scripts/migrate.mjs deploy public test e2e",
+    "db:migrate:new": "node scripts/migrate.mjs new"
   },
   "dependencies": {
     "@clerk/nextjs": "7.15.1",

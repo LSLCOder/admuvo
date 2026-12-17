@@ -1,11 +1,11 @@
 import 'server-only'
 import { PrismaNeon } from '@prisma/adapter-neon'
 import { PrismaClient } from '@/lib/generated/prisma/client'
+import { env } from '@/lib/env'
 
 function createClient() {
-  const connectionString = process.env.DATABASE_URL
-  if (!connectionString) throw new Error('DATABASE_URL is not set')
-  // DB_SCHEMA is set by the integration test setup only; the app uses the default schema.
+  const connectionString = env.DATABASE_URL
+  // DB_SCHEMA selects a non-default schema: `test` (integration setup) or `e2e` (Playwright server). Unset -> `public`.
   const schema = process.env.DB_SCHEMA || undefined
   const adapter = new PrismaNeon({ connectionString }, schema ? { schema } : undefined)
   return new PrismaClient({ adapter })

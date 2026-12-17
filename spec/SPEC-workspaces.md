@@ -43,8 +43,9 @@ Unit tests:       npm test                  (vitest run --project unit)
 Integration:      npm run test:int          (vitest run --project integration; uses the `test` schema of DATABASE_URL)
 All vitest:       npm run test:all
 E2E:              npm run test:e2e          (playwright test)
-DB migrate (dev): npx prisma migrate dev --name <change>
-DB migrate test:  npm run db:test:migrate   (prisma migrate deploy into the `test` schema of DATABASE_URL)
+DB migrate new:   npm run db:migrate:new -- <name>   (prisma migrate dev, run ONLY in scratch schema `migrations_dev`; any drift/reset prompt can only affect that schema)
+DB migrate all:   npm run db:migrate:deploy         (prisma migrate deploy for `public`, `test` and `e2e` in turn; never resets)
+DB migrate test:  npm run db:test:migrate           (deploy into the `test` schema only)
 Prisma client:    npx prisma generate
 ```
 
@@ -130,7 +131,8 @@ export async function deleteProject(raw: unknown) {
   deploying.
 - **Never:** read, print or commit `.env*` values or keys; let a model or the client supply a
   `workspaceId`, transformation string or price; delete or skip a failing test without approval;
-  edit `node_modules/`.
+  edit `node_modules/`; run `prisma migrate dev`/`reset` (or `db push --force-reset`) against `public`;
+  accept a Prisma reset prompt.
 
 ## Module design
 ### Data
@@ -215,3 +217,4 @@ Each is checked by the named test level; test names quote the ID.
 3. ~~Second Neon branch for tests~~ Resolved 2026-12-17: the user uses one Neon database (`DATABASE_URL`)
    for development, tests and deploys. Tests run in a separate `test` schema of that database, so they
    never touch app data. No `DATABASE_URL_TEST`.
+4. Run `prisma migrate deploy` during the Vercel build? Decide at ship.

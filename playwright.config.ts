@@ -23,8 +23,11 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run build && npm start',
+    // E2E rows go to the isolated `e2e` schema, never `public`.
+    env: { DB_SCHEMA: 'e2e' },
     url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
+    // Never reuse a foreign server: it may not be running with DB_SCHEMA=e2e.
+    reuseExistingServer: false,
     timeout: 240_000,
   },
 })

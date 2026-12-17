@@ -5,3 +5,8 @@ export function scoped<T extends { workspaceId: string }>(ctx: AuthContext, row:
   if (!row || row.workspaceId !== ctx.workspaceId) return null
   return row
 }
+
+/** Query-level scoping: forces `workspaceId` from ctx, overriding any caller-supplied value. Use for update/delete by id. */
+export function inWorkspace<T extends object>(ctx: Pick<AuthContext, 'workspaceId'>, where: T): T & { workspaceId: string } {
+  return { ...where, workspaceId: ctx.workspaceId }
+}
