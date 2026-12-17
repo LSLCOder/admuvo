@@ -52,6 +52,7 @@ describe('reserve()', () => {
     const ctx = await makeCtx('ORG', uid())
     await grant(ctx.workspaceId, 'MONTHLY', 10)
     const first = await reserve(ctx, { action: 'background', idempotencyKey: 'k' })
+    expect(first.ok).toBe(true)
     if (!first.ok) throw new Error('expected ok')
     await db.receipt.update({ where: { id: first.receiptId }, data: { status: 'DONE', settledAt: new Date() } })
     const again = await reserve(ctx, { action: 'background', idempotencyKey: 'k' })
@@ -64,6 +65,7 @@ describe('reserve()', () => {
     const ctx = await makeCtx('ORG', uid())
     await grant(ctx.workspaceId, 'MONTHLY', 10)
     const first = await reserve(ctx, { action: 'concept', idempotencyKey: 'slow' })
+    expect(first.ok).toBe(true)
     expect(first).toMatchObject({ ok: true, replayed: false, status: 'WAITING', cost: 2 })
     const again = await reserve(ctx, { action: 'concept', idempotencyKey: 'slow' })
     expect(again).toMatchObject({ ok: true, replayed: true, status: 'WAITING', cost: 2 })
@@ -76,7 +78,8 @@ describe('reserve()', () => {
   it('CR-2 same key, different action -> key_conflict', async () => {
     const ctx = await makeCtx('ORG', uid())
     await grant(ctx.workspaceId, 'MONTHLY', 10)
-    await reserve(ctx, { action: 'concept', idempotencyKey: 'k' })
+    const first = await reserve(ctx, { action: 'concept', idempotencyKey: 'k' })
+    expect(first.ok).toBe(true)
     expect(await reserve(ctx, { action: 'recolor', idempotencyKey: 'k' })).toEqual({ ok: false, error: 'key_conflict' })
     expect(await receipts(ctx.workspaceId)).toHaveLength(1)
     expect(await balances(ctx.workspaceId)).toEqual({ monthly: 8, bonus: 0 })
@@ -163,6 +166,34 @@ describe('reserve()', () => {
     expect(b).toEqual({ monthly: 30, bonus: 0 })
   })
 
+  it('CR-1 reserve waits for the workspace row lock held by another transaction, then succeeds', async () => {
+    const ctx = await makeCtx('ORG', uid())
+    await grant(ctx.workspaceId, 'MONTHLY', 10)
+    let locked!: () => void
+    let release!: () => void
+    const isLocked = new Promise<void>((r) => (locked = r))
+    const released = new Promise<void>((r) => (release = r))
+    const holder = db.$transaction(async (tx) => {
+      await lockWorkspace(tx, ctx.workspaceId)
+      locked()
+      await released
+    }, TX_OPTIONS)
+    await isLocked
+
+    let settled = false
+    const pending = reserve(ctx, { action: 'recolor', idempotencyKey: 'blocked' }).finally(() => {
+      settled = true
+    })
+    await new Promise((r) => setTimeout(r, 300))
+    expect(settled).toBe(false)
+    expect(await receipts(ctx.workspaceId)).toHaveLength(0)
+
+    release()
+    await holder
+    expect(await pending).toMatchObject({ ok: true, replayed: false, status: 'WAITING', cost: 1 })
+    expect(await balances(ctx.workspaceId)).toEqual({ monthly: 9, bonus: 0 })
+  })
+
   it('lockWorkspace rejects an unknown workspace', async () => {
     await expect(
       db.$transaction((tx) => lockWorkspace(tx, 'no-such-workspace'), TX_OPTIONS),
@@ -229,10 +260,12 @@ describe('reserve()', () => {
     const ctx = await makeCtx('ORG', uid())
     await grant(ctx.workspaceId, 'MONTHLY', 10)
     const first = await reserve(ctx, { action: 'concept', idempotencyKey: 'k' })
+    expect(first.ok).toBe(true)
     budget.getBudgetStatus.mockImplementation(async () => ({ paused: true, usedPercent: 95 }))
     const again = await reserve(ctx, { action: 'concept', idempotencyKey: 'k' })
     expect(again).toMatchObject({ ok: true, replayed: true })
-    if (first.ok && again.ok) expect(again.receiptId).toBe(first.receiptId)
+    if (!first.ok || !again.ok) return
+    expect(again.receiptId).toBe(first.receiptId)
   })
 
   it('CR-13 charges only ctx.workspaceId; same key in workspace B creates a separate receipt', async () => {
