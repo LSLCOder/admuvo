@@ -1,0 +1,21 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum WorkspaceKind {
+  PERSONAL
+  ORG
+}
+
+model Workspace {
+  id          String        @id @default(cuid())
+  kind        WorkspaceKind
+  clerkUserId String?       @unique // set for PERSONAL
+  clerkOrgId  String?       @unique // set for ORG
+  createdAt   DateTime      @default(now())
+}
