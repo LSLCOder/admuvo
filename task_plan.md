@@ -126,6 +126,17 @@ Note: built on branch `v1-workspaces`; all tasks reviewed; WS-10 E2E waits on th
 - Clerk `auth.protect()` returns 404 (not a redirect) to non-document requests such as a bare curl;
   browsers always get the 307. Use `-H 'Accept: text/html'` when testing with curl.
 
+## Carry into projects / generation (from credits, 2026-12-17)
+- Every route that settles a receipt passes `settle(id, outcome, reason, { expectedWorkspaceId: ctx.workspaceId })`;
+  receipt ids only from server-side `reserve()` results, never from the client.
+- Handle every `ReserveResult` (incl. `invalid_key`, `key_conflict`, `budget_paused`, `insufficient_credits`) with an
+  exhaustive switch; idempotency keys come from the client (1..200 chars).
+- Check `projectId` belongs to `ctx.workspaceId` before `reserve()` (no FK); activity page shows project names then.
+- Make `CLOUDINARY_URL` required once uploads need it; give the daily cron's asset cleanup a batch cap / maxDuration.
+- Later: lock-free fast path for the header balance (large orgs); mobile ActivityTable as stacked rows (stage 6
+  polish); createdAt is stamped at tx start, so a row written mid-read can be skipped by an open cursor.
+- Never commit `prisma/migrations/migration_lock.toml` line-ending churn.
+
 ## Errors Encountered
 | Error | Resolution |
 |-------|------------|

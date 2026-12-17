@@ -2,7 +2,7 @@
 Project: admuse
 Feature: initial product V1  (spec: spec/capability-map.md -> spec/SPEC-<module>.md)
 Stage: 5 Build (TDD)
-Next: credits module (Phase 2) on branch v1-credits; workspaces merged to master
+Next: credits finished on v1-credits (reviewed, tests green); waiting on merge choice, then projects (Phase 3)
 
 ## Done
 - [x] 0 Setup - stage skills checked; git init + Next.js 16 / Tailwind 4 scaffold (2026-12-13)
