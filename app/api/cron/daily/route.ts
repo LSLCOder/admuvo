@@ -6,9 +6,11 @@ import { sweepStuck } from '@/lib/credits/sweep'
 // (never prerendered under Cache Components). Never log the secret or the Authorization header.
 
 function authorized(request: Request): boolean {
+  // Read the header first, always: it is what keeps the handler out of build-time prerendering,
+  // even when CRON_SECRET is unset during the build.
+  const given = Buffer.from(request.headers.get('authorization') ?? '')
   const secret = env.CRON_SECRET
   if (!secret) return false // fail closed when not configured
-  const given = Buffer.from(request.headers.get('authorization') ?? '')
   const expected = Buffer.from(`Bearer ${secret}`)
   return given.length === expected.length && timingSafeEqual(given, expected)
 }
