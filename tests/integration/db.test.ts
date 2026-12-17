@@ -10,7 +10,10 @@ describe('database', () => {
   })
 
   it('integration tests run in schema test, never public', async () => {
-    const [{ schema }] = await db.$queryRaw<{ schema: string }[]>`select current_schema()::text as schema`
-    expect(schema).toBe('test')
+    await db.workspace.create({ data: { kind: 'PERSONAL', clerkUserId: 'user_schema_probe' } })
+    const [inTest] = await db.$queryRaw<{ n: number }[]>`select count(*)::int as n from "test"."Workspace" where "clerkUserId" = 'user_schema_probe'`
+    const [inPublic] = await db.$queryRaw<{ n: number }[]>`select count(*)::int as n from "public"."Workspace" where "clerkUserId" = 'user_schema_probe'`
+    expect(inTest.n).toBe(1)
+    expect(inPublic.n).toBe(0)
   })
 })

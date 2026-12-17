@@ -2,9 +2,10 @@ import { db } from '@/lib/db'
 
 /** Truncates every table in schema `test`. Refuses to run against any other schema. */
 export async function resetDb(): Promise<void> {
-  const [{ schema }] = await db.$queryRaw<{ schema: string }[]>`select current_schema()::text as schema`
-  if (schema !== 'test') {
-    throw new Error(`resetDb refused: connected schema is "${schema}", expected "test"`)
+  // Prisma qualifies model queries with DB_SCHEMA, but raw `current_schema()` stays `public` on the
+  // pooled Neon connection, so guard on the configured schema; the TRUNCATE below is fully qualified.
+  if (process.env.DB_SCHEMA !== 'test') {
+    throw new Error(`resetDb refused: DB_SCHEMA is "${process.env.DB_SCHEMA ?? ''}", expected "test"`)
   }
   const tables = await db.$queryRaw<{ tablename: string }[]>`
     select tablename::text as tablename from pg_tables
