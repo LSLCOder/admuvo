@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { unstable_rethrow } from 'next/navigation'
+import { Unauthorized } from '@/lib/auth/errors'
 import { getAuthContext } from '@/lib/auth/context'
 import { getBalanceOnce } from '@/lib/credits/read'
 import { creditsWord, formatResetDate } from '@/lib/credits/format'
@@ -15,8 +17,15 @@ export async function CreditPill() {
   try {
     balance = await getBalanceOnce(await getAuthContext())
   } catch (e) {
+    // Next's internal interrupts (postpone, redirect, notFound...) and a signed-out render must propagate.
+    unstable_rethrow(e)
+    if (e instanceof Unauthorized) throw e
     // Never let a credits hiccup break every /app page: log the code only, show a neutral pill.
-    console.error('credits: balance unavailable', (e as { code?: unknown } | null)?.code ?? 'unknown')
+    console.error(
+      'credits: balance unavailable',
+      (e as Error | null)?.name ?? 'unknown',
+      (e as { code?: unknown } | null)?.code ?? 'unknown',
+    )
     return (
       <Link
         href="/app/activity"
