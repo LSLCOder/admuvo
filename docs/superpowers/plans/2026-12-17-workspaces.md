@@ -127,27 +127,43 @@ Split: `lib/env-schema.ts` (pure `parseEnv`, `EnvError`, testable) and `lib/env.
 
 **Files:**
 - Create: `prisma/schema.prisma` (+ Prisma config file if the current Prisma major requires one),
-  `lib/db.ts`, `scripts/migrate-test.mjs`, `tests/setup/integration.ts`,
-  `tests/integration/db.test.ts`
+  `lib/db.ts`, `lib/db-url.ts`, `scripts/migrate-test.mjs`, `tests/setup/integration.ts`,
+  `tests/setup/db.ts`, `tests/unit/db-url.test.ts`, `tests/integration/db.test.ts`
 - Migration: `prisma/migrations/<ts>_workspace/`
 
-**Interfaces:**
-- Produces: `db` (Prisma client singleton using `@prisma/adapter-neon`, `server-only`);
-  `resetDb(): Promise<void>` in `tests/setup/db.ts` (TRUNCATE every table except
-  `_prisma_migrations`, `RESTART IDENTITY CASCADE`); model `Workspace` exactly as in the spec
-  (`id`, `kind`, `clerkUserId @unique`, `clerkOrgId @unique`, `createdAt`), enum
-  `WorkspaceKind { PERSONAL ORG }`.
+**Database decision (user, 2026-12-17):** one Neon database, `DATABASE_URL`, for development, tests
+and deploys. There is **no** `DATABASE_URL_TEST`. Integration tests use a separate Postgres schema
+named `test` inside that database; app data lives in the default `public` schema and tests must never
+touch it.
 
-- [ ] **Step 1: Prerequisite check** - ask the user to confirm U1 (`DATABASE_URL`,
-  `DATABASE_URL_TEST` set). Do not open `.env.local`; check presence with
-  `node -e "process.loadEnvFile('.env.local'); console.log(['DATABASE_URL','DATABASE_URL_TEST'].map(k=>k+':'+(process.env[k]?'set':'missing')).join(' '))"`.
-- [ ] **Step 2: Write `prisma/schema.prisma`** with the Neon driver adapter per current Prisma docs,
-  plus the `Workspace` model. Run `npx prisma migrate dev --name workspace` (dev branch) and
-  `npm run db:test:migrate` (test branch).
-- [ ] **Step 3: `tests/setup/integration.ts`** loads `.env.local`, sets `DATABASE_URL` to
-  `DATABASE_URL_TEST` **before** importing `@/lib/db`, and refuses to run if the two are equal (guard
-  against wiping dev data). It calls `resetDb()` in `beforeAll` of every file.
-- [ ] **Step 4: Write the failing test `tests/integration/db.test.ts`**
+**Interfaces:**
+- Produces:
+  - `withSchema(url: string, schema: string): string` in `lib/db-url.ts` (pure): returns the URL
+    with the schema selected (the way the installed Prisma + Neon adapter version selects a schema;
+    check its docs, e.g. a `schema` URL parameter or the adapter's schema option). Throws if
+    `schema` is empty.
+  - `db` (Prisma client singleton using `@prisma/adapter-neon`, `server-only`): uses
+    `process.env.DATABASE_URL` as-is in the app; when `process.env.DB_SCHEMA` is set (tests only),
+    it targets that schema.
+  - `resetDb(): Promise<void>` in `tests/setup/db.ts`: TRUNCATE every table **in schema `test`**
+    except `_prisma_migrations`, `RESTART IDENTITY CASCADE`. It refuses to run unless the client's
+    schema is `test`.
+  - Model `Workspace` exactly as in the spec (`id`, `kind`, `clerkUserId @unique`,
+    `clerkOrgId @unique`, `createdAt`), enum `WorkspaceKind { PERSONAL ORG }`.
+
+- [ ] **Step 1: Prerequisite check** - presence only, never values:
+  `node -e "process.loadEnvFile('.env.local'); console.log(process.env.DATABASE_URL?'set':'missing')"`.
+- [ ] **Step 2: Write the failing unit test `tests/unit/db-url.test.ts`**: `withSchema` selects
+  schema `test` and keeps every other part of the URL; it throws on an empty schema name.
+- [ ] **Step 3: Write `prisma/schema.prisma`** with the Neon driver adapter per current Prisma docs,
+  plus the `Workspace` model. Run `npx prisma migrate dev --name workspace` (creates the migration and
+  applies it to `public`). `scripts/migrate-test.mjs` runs `prisma migrate deploy` with
+  `DATABASE_URL` rewritten by `withSchema(url, 'test')` in the **child process env only**;
+  `npm run db:test:migrate` applies the same migrations to schema `test`.
+- [ ] **Step 4: `tests/setup/integration.ts`** loads `.env.local` with `process.loadEnvFile`, sets
+  `process.env.DB_SCHEMA = 'test'` **before** importing `@/lib/db`, and calls `resetDb()` in
+  `beforeAll` of every file.
+- [ ] **Step 5: Write the failing integration test `tests/integration/db.test.ts`**
 
 ```ts
 it('WS-3 workspace table enforces one row per Clerk user', async () => {
@@ -155,12 +171,15 @@ it('WS-3 workspace table enforces one row per Clerk user', async () => {
   await expect(db.workspace.create({ data: { kind: 'PERSONAL', clerkUserId: 'user_a' } }))
     .rejects.toMatchObject({ code: 'P2002' })
 })
-it('setup refuses when DATABASE_URL_TEST equals DATABASE_URL', ...)   // unit-level check of the guard fn
+it('integration tests run in schema test, never public', async () => {
+  const [{ schema }] = await db.$queryRaw<{ schema: string }[]>`select current_schema() as schema`
+  expect(schema).toBe('test')
+})
 ```
 
-- [ ] **Step 5: Run** `npm run test:int` - FAIL before `lib/db.ts` exists, PASS after implementing
-  the singleton (global cache in dev to survive HMR).
-- [ ] **Step 6: Commit** `feat(workspaces): prisma + neon with Workspace model`
+- [ ] **Step 6: Run** `npm test` and `npm run test:int` - FAIL before `lib/db.ts` exists, PASS after
+  implementing the singleton (global cache in dev to survive HMR).
+- [ ] **Step 7: Commit** `feat(workspaces): prisma + neon with Workspace model`
 
 ---
 

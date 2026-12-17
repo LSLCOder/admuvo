@@ -26,20 +26,19 @@ Phase 0
 ## Phases
 
 ### Phase 0: Prerequisites (user actions)
-- [ ] U1 Create a Neon project with two branches; put `DATABASE_URL` (dev) and `DATABASE_URL_TEST`
-      (test branch) in `.env.local` yourself (Claude never reads the file)
-- [ ] U2 Put Clerk keys (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`) in `.env.local`
+- [x] U1 One Neon database in `.env.local` as `DATABASE_URL` (dev, tests in schema `test`, deploys)
+- [x] U2 Put Clerk keys (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`) in `.env.local`
 - [ ] U3 Before Phase 3: `CLOUDINARY_URL`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`,
       `NEXT_PUBLIC_CLOUDINARY_API_KEY`
 - [ ] U4 Before Phase 5: a Claude Console account and `ANTHROPIC_API_KEY` (or `ant auth login`
       locally), with a spend limit set in the Console
-- [ ] U5 Pick the execution method (subagent-driven or native)
+- [x] U5 Pick the execution method (subagent-driven)
 - **Status:** in_progress
 
 ### Phase 1: workspaces (detailed plan: docs/superpowers/plans/2026-12-17-workspaces.md)
-- [ ] W1 Tooling: deps, Vitest projects (unit / integration), Playwright, npm scripts; `lib/env.ts` - WS-11
+- [x] W1 Tooling: deps, Vitest projects (unit / integration), Playwright, npm scripts; `lib/env.ts` - WS-11
 - [ ] W2 Prisma + Neon: `Workspace` model, `lib/db.ts`, test-DB reset helper, first migration
-- [ ] W3 Role mapping + policy `can()` - WS-5, WS-6
+- [x] W3 Role mapping + policy `can()` - WS-5, WS-6
 - [ ] W4 `getAuthContext()`, `Unauthorized`, workspace upsert under concurrency, `scoped()` helper - WS-2, WS-3, WS-4, WS-7
 - [ ] W5 Design tokens + fonts, `proxy.ts`, ClerkProvider (appearance), sign-in/up, app layout header with OrganizationSwitcher, team page, minimal landing; build passes - WS-12
 - [ ] W6 **[ASK]** Clerk instance settings: read + dry-run, then org creation limit 1 and membership limit 20 - WS-10 (config)
@@ -106,7 +105,7 @@ Phase 0
 | One roadmap + one detailed plan per module, written just in time | Six modules are independent subsystems; later plans can quote real signatures instead of guesses |
 | Concepts, AI edits and renditions run in Route Handlers, not Server Actions | Next 16 dispatches Server Actions one at a time per client (bundled docs, guides/server-actions.md) |
 | One shared generative runner (G2) | Concepts, AI edits and resizes all use 423 polling + timeout + save-as-asset |
-| Integration test files run one at a time against the Neon test branch, tables truncated per file | Real Postgres needed for locks and unique constraints; serial files avoid cross-test interference |
+| Integration tests run one file at a time in schema `test` of the single Neon database, truncated per file | User wants one database; a separate schema keeps tests from ever touching app data |
 
 ## Errors Encountered
 | Error | Resolution |

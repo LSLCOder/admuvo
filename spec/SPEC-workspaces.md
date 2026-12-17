@@ -40,11 +40,11 @@ Build:            npm run build
 Lint:             npm run lint
 Typecheck:        npx tsc --noEmit
 Unit tests:       npm test                  (vitest run --project unit)
-Integration:      npm run test:int          (vitest run --project integration; needs DATABASE_URL_TEST)
+Integration:      npm run test:int          (vitest run --project integration; uses the `test` schema of DATABASE_URL)
 All vitest:       npm run test:all
 E2E:              npm run test:e2e          (playwright test)
 DB migrate (dev): npx prisma migrate dev --name <change>
-DB migrate test:  npm run db:test:migrate   (prisma migrate deploy against DATABASE_URL_TEST)
+DB migrate test:  npm run db:test:migrate   (prisma migrate deploy into the `test` schema of DATABASE_URL)
 Prisma client:    npx prisma generate
 ```
 
@@ -66,7 +66,7 @@ lib/
 prisma/schema.prisma, prisma/migrations/
 proxy.ts                        -> bare clerkMiddleware() + matcher
 tests/unit/                     -> pure logic, no network, no DB
-tests/integration/              -> real Postgres (Neon test branch), Clerk/Cloudinary/Anthropic faked
+tests/integration/              -> real Postgres (`test` schema of the one Neon database), Clerk/Cloudinary/Anthropic faked
 e2e/                            -> Playwright journeys
 spec/                           -> capability map + module specs
 ```
@@ -109,7 +109,8 @@ export async function deleteProject(raw: unknown) {
 - **Unit (Vitest, `tests/unit`)**: pure functions. Policy, env validation, role mapping; later credit
   math, command -> transformation mapping, headline/resize URL building.
 - **Integration (Vitest, `tests/integration`)**: Server Actions / Route Handlers / DAL against a real
-  Postgres (a dedicated Neon branch via `DATABASE_URL_TEST`, reset between test files). Clerk `auth()`
+  Postgres: the same Neon database as the app, but a separate `test` schema that is reset between test
+  files; app tables (default `public` schema) are never touched by tests. Clerk `auth()`
   is mocked to return chosen `userId`/`orgId`/`orgRole`; Cloudinary and Anthropic are faked. Real
   Postgres is required so concurrency and unique-constraint behaviour is tested for real.
 - **E2E (Playwright, `e2e/`)**: core journeys in a real browser against `npm run build && npm start`,
@@ -211,5 +212,6 @@ Each is checked by the named test level; test names quote the ID.
    100) is configurable, with no plan restriction stated, so we set it to 1. The membership limit
    defaults to **5** per org and can be raised to at most 20 without the paid add-on.
    **Decided:** team size limit 20 (Clerk membership limit setting, changed after user approval).
-3. You need to create a second Neon branch for tests and put its URL in `DATABASE_URL_TEST` in
-   `.env.local` (I won't read the file). OK?
+3. ~~Second Neon branch for tests~~ Resolved 2026-12-17: the user uses one Neon database (`DATABASE_URL`)
+   for development, tests and deploys. Tests run in a separate `test` schema of that database, so they
+   never touch app data. No `DATABASE_URL_TEST`.
