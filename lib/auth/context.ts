@@ -1,5 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
+import { connection } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { db } from '@/lib/db'
 import { Prisma } from '@/lib/generated/prisma/client'
@@ -40,4 +41,7 @@ export async function resolveAuthContext(): Promise<AuthContext> {
 }
 
 /** Per-request memoized (React cache, never module scope). */
-export const getAuthContext = cache(resolveAuthContext)
+export const getAuthContext = cache(async (): Promise<AuthContext> => {
+  await connection() // per-request data: never prerender (Prisma uses crypto.randomUUID)
+  return resolveAuthContext()
+})

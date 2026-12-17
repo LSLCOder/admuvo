@@ -18,7 +18,7 @@ setup('provision Clerk dev test users and org', async () => {
   const member = await ensureUser(MEMBER_EMAIL, 'E2E Member')
 
   const orgs = await clerk.organizations.getOrganizationList({ query: TEST_ORG_NAME, limit: 20 })
-  let org = orgs.data.find((o) => o.name === TEST_ORG_NAME)
+  let org = orgs.data.find((o) => o.name === TEST_ORG_NAME && o.createdBy === admin.id)
   if (!org) org = await clerk.organizations.createOrganization({ name: TEST_ORG_NAME, createdBy: admin.id })
 
   const memberships = await clerk.organizations.getOrganizationMembershipList({
@@ -36,7 +36,7 @@ setup('provision Clerk dev test users and org', async () => {
   // WS-10 may leave behind a second org when the Dashboard creation limit is unset; remove strays.
   const strays = await clerk.organizations.getOrganizationList({ query: 'E2E Second', limit: 50 })
   for (const o of strays.data) {
-    if (o.name.startsWith('E2E Second ')) await clerk.organizations.deleteOrganization(o.id)
+    if (o.name.startsWith('E2E Second ') && o.createdBy === admin.id) await clerk.organizations.deleteOrganization(o.id)
   }
 
   // Clean leftover pending invitation from earlier runs.

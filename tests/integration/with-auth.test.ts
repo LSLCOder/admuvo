@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn() }))
+vi.mock('next/server', () => ({ connection: async () => {} }))
 
 import { auth } from '@clerk/nextjs/server'
 import { withAuth } from '@/lib/http/with-auth'
