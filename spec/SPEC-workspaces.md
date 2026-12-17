@@ -131,7 +131,7 @@ export async function deleteProject(raw: unknown) {
   deploying.
 - **Never:** read, print or commit `.env*` values or keys; let a model or the client supply a
   `workspaceId`, transformation string or price; delete or skip a failing test without approval;
-  edit `node_modules/`; run `prisma migrate dev`/`reset` (or `db push --force-reset`) against `public`;
+  edit `node_modules/`; run `prisma migrate dev`/`reset` (or `db push --force-reset`) against any schema except the scratch `migrations_dev` (so never against `public`, `test` or `e2e`);
   accept a Prisma reset prompt.
 
 ## Module design

@@ -7,8 +7,8 @@ criterion (WS-, CR-, PR-, GE-, CE-, FI-) has a passing test (or a recorded manua
 all pass.
 
 ## Next Step
-User reviews this roadmap and `docs/superpowers/plans/2026-12-17-workspaces.md`, chooses an
-execution method, and completes the Phase 0 user actions (Neon test branch + keys in `.env.local`).
+User sets the Clerk Dashboard per-user org creation limit to 1 (WS-10), decides how to integrate the
+`v1-workspaces` branch, then Phase 2 (credits): write docs/superpowers/plans/<date>-credits.md.
 
 ## Current Phase
 Phase 0
@@ -36,13 +36,14 @@ Phase 0
 - **Status:** in_progress
 
 ### Phase 1: workspaces (detailed plan: docs/superpowers/plans/2026-12-17-workspaces.md)
+Note: built on branch `v1-workspaces`; all tasks reviewed; WS-10 E2E waits on the Dashboard creation limit.
 - [x] W1 Tooling: deps, Vitest projects (unit / integration), Playwright, npm scripts; `lib/env.ts` - WS-11
 - [x] W2 Prisma + Neon: `Workspace` model, `lib/db.ts`, test-DB reset helper, first migration
 - [x] W3 Role mapping + policy `can()` - WS-5, WS-6
 - [x] W4 `getAuthContext()`, `Unauthorized`, workspace upsert under concurrency, `scoped()` helper - WS-2, WS-3, WS-4, WS-7
-- [ ] W5 Design tokens + fonts, `proxy.ts`, ClerkProvider (appearance), sign-in/up, app layout header with OrganizationSwitcher, team page, minimal landing; build passes - WS-12
-- [ ] W6 **[ASK]** Clerk instance settings: read + dry-run, then org creation limit 1 and membership limit 20 - WS-10 (config)
-- [ ] W7 E2E: `@clerk/testing` setup (**[ASK]** create 2 test users in the Clerk dev instance), journeys - WS-1, WS-8, WS-9, WS-10 (E2E)
+- [x] W5 Design tokens + fonts, `proxy.ts`, ClerkProvider (appearance), sign-in/up, app layout header with OrganizationSwitcher, team page, minimal landing; build passes - WS-12
+- [ ] W6 **[ASK]** (dev instance: orgs enabled + limit 20 done; per-user creation limit 1 = user sets in Dashboard) Clerk instance settings: read + dry-run, then org creation limit 1 and membership limit 20 - WS-10 (config)
+- [x] W7 E2E: `@clerk/testing` setup (**[ASK]** create 2 test users in the Clerk dev instance), journeys - WS-1, WS-8, WS-9, WS-10 (E2E)
 - **Status:** pending
 
 ### Phase 2: credits
