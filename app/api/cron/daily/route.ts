@@ -3,6 +3,9 @@ import { env } from '@/lib/env'
 import { sweepStuck } from '@/lib/credits/sweep'
 import { cleanupAssets } from '@/lib/projects/cleanup'
 
+// Route segment config: up to 5 minutes per run (asset cleanup stops starting new work after ~60 s).
+export const maxDuration = 300
+
 // Daily Vercel Cron job (vercel.json). Reading request.headers makes this a request-time handler
 // (never prerendered under Cache Components). Never log the secret or the Authorization header.
 

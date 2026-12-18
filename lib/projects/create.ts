@@ -5,6 +5,8 @@ import { db } from '@/lib/db'
 import { Prisma } from '@/lib/generated/prisma/client'
 import { getCloudinary } from '@/lib/cloudinary'
 import { AssetNotFound } from '@/lib/cloudinary/provider'
+import { describeError, recordCleanup } from '@/lib/projects/cleanup'
+import { projectIdSchema } from '@/lib/projects/input'
 import {
   checkUpload,
   cleanupPrefix,
@@ -18,7 +20,7 @@ export type CreateResult =
   | { ok: false; error: 'unauthorized' | 'invalid_input' | 'not_found' | UploadRejection | 'unavailable' }
 
 const inputSchema = z.object({
-  projectId: z.string().regex(/^p[0-9a-f]{32}$/),
+  projectId: projectIdSchema,
   name: z.string().transform((s, ctx) => {
     const name = normalizeProjectName(s)
     if (name === null) {
@@ -34,20 +36,22 @@ function findInWorkspace(ctx: AuthContext, id: string) {
   return db.project.findFirst({ where: { id, workspaceId: ctx.workspaceId }, select: { id: true } })
 }
 
-/** Best-effort delete of a rejected upload; if Cloudinary fails, leave a row for the cleanup cron. */
+/**
+ * Best-effort delete of a rejected upload; if Cloudinary fails, leave a row for the cleanup cron. Already
+ * gone counts as deleted. Never throws: the caller always returns the rejection.
+ */
 async function discardAsset(ctx: AuthContext, projectId: string) {
   try {
     await getCloudinary().deleteAsset(originalPublicId(ctx.workspaceId, projectId))
   } catch (e) {
-    const prefix = cleanupPrefix(ctx.workspaceId, projectId)
-    const lastError = e instanceof Error ? e.message : String(e)
-    await db.assetCleanup.upsert({
-      where: { prefix },
-      create: { prefix, lastError },
-      update: { lastError },
-    })
+    if (e instanceof AssetNotFound) return
+    await recordCleanup(cleanupPrefix(ctx.workspaceId, projectId), e)
   }
 }
+
+/** The upload is now owned by a project: drop its pending cleanup row (written at signature time). */
+const clearPending = (ctx: AuthContext, projectId: string) =>
+  db.assetCleanup.deleteMany({ where: { prefix: cleanupPrefix(ctx.workspaceId, projectId) } })
 
 export async function createProjectFor(
   ctx: AuthContext,
@@ -58,7 +62,10 @@ export async function createProjectFor(
   const { projectId, name } = parsed.data
 
   // Replay (double click, retry): the same workspace gets the existing project back.
-  if (await findInWorkspace(ctx, projectId)) return { ok: true, projectId }
+  if (await findInWorkspace(ctx, projectId)) {
+    await clearPending(ctx, projectId)
+    return { ok: true, projectId }
+  }
   // The id exists in another workspace: look identical to an unknown id.
   if (await db.project.findUnique({ where: { id: projectId }, select: { id: true } })) {
     return { ok: false, error: 'not_found' }
@@ -71,6 +78,7 @@ export async function createProjectFor(
     // Not found: nothing to delete (also the case for an id signed for another workspace).
     if (e instanceof AssetNotFound) return { ok: false, error: 'not_found' }
     // Admin API down: keep the asset so a retry can succeed.
+    console.error('[projects] getAsset failed', describeError(e))
     return { ok: false, error: 'unavailable' }
   }
 
@@ -81,19 +89,23 @@ export async function createProjectFor(
   }
 
   try {
-    await db.project.create({
-      data: {
-        id: projectId,
-        workspaceId: ctx.workspaceId,
-        createdBy: ctx.userId,
-        name,
-        originalPublicId: originalPublicId(ctx.workspaceId, projectId),
-        width: asset.width,
-        height: asset.height,
-        format: asset.format,
-        bytes: asset.bytes,
-      },
-    })
+    // One transaction: the project exists exactly when its pending cleanup row is gone.
+    await db.$transaction([
+      db.project.create({
+        data: {
+          id: projectId,
+          workspaceId: ctx.workspaceId,
+          createdBy: ctx.userId,
+          name,
+          originalPublicId: originalPublicId(ctx.workspaceId, projectId),
+          width: asset.width,
+          height: asset.height,
+          format: asset.format,
+          bytes: asset.bytes,
+        },
+      }),
+      clearPending(ctx, projectId),
+    ])
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
       // Concurrent double click: the winner's row is the result; never delete the asset.

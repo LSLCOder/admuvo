@@ -7,7 +7,7 @@ import { now } from '@/lib/credits/clock'
 import { getCloudinary } from '@/lib/cloudinary'
 import type { SignedUpload } from '@/lib/cloudinary/provider'
 import { uploadLimit } from '@/lib/projects/limits'
-import { originalPublicId, projectFolder } from '@/lib/projects/rules'
+import { cleanupPrefix, originalPublicId, projectFolder } from '@/lib/projects/rules'
 
 export type SignatureResult =
   | { ok: true; projectId: string; upload: SignedUpload }
@@ -29,10 +29,15 @@ export async function takeUploadSlot(clerkUserId: string, limit: number): Promis
   return rows.length > 0
 }
 
-/** Server-decided id and folder: nothing here comes from the client. */
+/**
+ * Server-decided id and folder: nothing here comes from the client. A pending AssetCleanup row is written
+ * for the new prefix first; createProject removes it, so an upload that never becomes a project is deleted
+ * by the cron once the row is older than 2 h (the signature lives 1 h).
+ */
 export async function createUploadSignatureFor(ctx: AuthContext): Promise<SignatureResult> {
   if (!(await takeUploadSlot(ctx.userId, uploadLimit()))) return { ok: false, error: 'upload_limit' }
   const projectId = `p${randomUUID().replaceAll('-', '')}`
+  await db.assetCleanup.create({ data: { prefix: cleanupPrefix(ctx.workspaceId, projectId), createdAt: now() } })
   const upload = getCloudinary().signUpload({
     publicId: originalPublicId(ctx.workspaceId, projectId),
     assetFolder: projectFolder(ctx.workspaceId, projectId),

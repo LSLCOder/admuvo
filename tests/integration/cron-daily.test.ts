@@ -107,11 +107,18 @@ describe('GET /api/cron/daily', () => {
   it('PR-10 cron runs asset cleanup and a cleanup failure never makes it throw', async () => {
     vi.stubEnv('CRON_SECRET', SECRET)
     fakeCloudinary.reset()
-    await db.assetCleanup.createMany({ data: [{ prefix: 'admuvo/w/a/' }, { prefix: 'admuvo/w/b/' }] })
+    // Older than the 2 h grace period (fake now is 03:00).
+    const createdAt = new Date('2026-12-17T00:00:00Z')
+    await db.assetCleanup.createMany({ data: [{ prefix: 'admuvo/w/a/', createdAt }, { prefix: 'admuvo/w/b/', createdAt }] })
     fakeCloudinary.failNext('deletePrefix')
     const res = await call(`Bearer ${SECRET}`)
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ swept: 0, cleaned: 1 })
     expect(await db.assetCleanup.count()).toBe(1)
+  })
+
+  it('PR-10 the route allows up to 300 s', async () => {
+    const route = await import('@/app/api/cron/daily/route')
+    expect(route.maxDuration).toBe(300)
   })
 })

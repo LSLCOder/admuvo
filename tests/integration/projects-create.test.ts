@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Imports are hoisted above plain statements, so set the flag in vi.hoisted (runs before any import
 // that loads @/lib/env).
@@ -12,7 +12,9 @@ vi.mock('@/lib/credits/reserve', () => ({ reserve: vi.fn() }))
 
 import { randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
+import { getCloudinary } from '@/lib/cloudinary'
 import { fakeCloudinary } from '@/lib/cloudinary/fake'
+import { AssetNotFound } from '@/lib/cloudinary/provider'
 import { reserve } from '@/lib/credits/reserve'
 import { createProjectFor } from '@/lib/projects/create'
 import { createUploadSignatureFor } from '@/lib/projects/upload'
@@ -35,8 +37,15 @@ beforeEach(() => {
   fakeCloudinary.reset()
   vi.mocked(reserve).mockClear()
 })
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('createProjectFor', () => {
+  it('uses the fake provider', () => {
+    expect(getCloudinary()).toBe(fakeCloudinary)
+  })
+
   it('PR-2 missing asset fails with not_found and creates no row', async () => {
     const ctx = await makeCtx('PERSONAL', uid())
     const id = newId()
@@ -132,12 +141,44 @@ describe('createProjectFor', () => {
     await expect(fakeCloudinary.getAsset(originalPublicId(ctx.workspaceId, id))).resolves.toBeTruthy()
   })
 
-  it('Admin API unreachable returns unavailable and keeps the asset', async () => {
+  it('PR-3 a rejected asset already gone (AssetNotFound on delete) counts as deleted: no cleanup row', async () => {
+    const ctx = await makeCtx('PERSONAL', uid())
+    const id = newId()
+    seed(ctx, id, { format: 'gif' })
+    fakeCloudinary.failNext('deleteAsset', new AssetNotFound())
+    expect(await createProjectFor(ctx, { projectId: id, name: 'Mug' })).toEqual({ ok: false, error: 'format' })
+    expect(await db.assetCleanup.findUnique({ where: { prefix: cleanupPrefix(ctx.workspaceId, id) } })).toBeNull()
+  })
+
+  it('PR-3 a rejected asset whose delete fails with a Cloudinary object stores a readable lastError', async () => {
+    const ctx = await makeCtx('PERSONAL', uid())
+    const id = newId()
+    seed(ctx, id, { format: 'gif' })
+    fakeCloudinary.failNext('deleteAsset', { message: 'Server error', http_code: 500 } as unknown as Error)
+    expect(await createProjectFor(ctx, { projectId: id, name: 'Mug' })).toEqual({ ok: false, error: 'format' })
+    const row = await db.assetCleanup.findUniqueOrThrow({ where: { prefix: cleanupPrefix(ctx.workspaceId, id) } })
+    expect(row.lastError).toBe('Cloudinary 500: Server error')
+  })
+
+  it('PR-3 if the cleanup row cannot be written, it is logged and the rejection is still returned', async () => {
+    const ctx = await makeCtx('PERSONAL', uid())
+    const id = newId()
+    seed(ctx, id, { format: 'gif' })
+    fakeCloudinary.failNext('deleteAsset')
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(db.assetCleanup, 'upsert').mockRejectedValueOnce(new Error('db down'))
+    expect(await createProjectFor(ctx, { projectId: id, name: 'Mug' })).toEqual({ ok: false, error: 'format' })
+    expect(err).toHaveBeenCalledWith('[projects] cleanup row write failed', 'Error: db down')
+  })
+
+  it('Admin API unreachable returns unavailable, logs name/message and keeps the asset', async () => {
     const ctx = await makeCtx('PERSONAL', uid())
     const id = newId()
     seed(ctx, id)
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
     fakeCloudinary.failNext('getAsset', new Error('ECONNRESET'))
     expect(await createProjectFor(ctx, { projectId: id, name: 'Mug' })).toEqual({ ok: false, error: 'unavailable' })
+    expect(err).toHaveBeenCalledWith('[projects] getAsset failed', 'Error: ECONNRESET')
     expect(await db.project.findUnique({ where: { id } })).toBeNull()
     expect(fakeCloudinary.calls.filter((c) => c.method === 'deleteAsset')).toEqual([])
     // Retry succeeds.
