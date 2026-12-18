@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto'
 import { env } from '@/lib/env'
 import { sweepStuck } from '@/lib/credits/sweep'
+import { cleanupAssets } from '@/lib/projects/cleanup'
 
 // Daily Vercel Cron job (vercel.json). Reading request.headers makes this a request-time handler
 // (never prerendered under Cache Components). Never log the secret or the Authorization header.
@@ -18,5 +19,11 @@ function authorized(request: Request): boolean {
 export async function GET(request: Request): Promise<Response> {
   if (!authorized(request)) return Response.json({ error: 'unauthorized' }, { status: 401 })
   const swept = await sweepStuck()
-  return Response.json({ swept })
+  let cleaned = 0
+  try {
+    cleaned = (await cleanupAssets()).cleaned
+  } catch {
+    // Never let asset cleanup fail the cron; the rows stay and are retried tomorrow.
+  }
+  return Response.json({ swept, cleaned })
 }

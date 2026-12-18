@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.hoisted(() => {
+  process.env.ADMUVO_FAKE_PROVIDERS = '1'
+})
+
 vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn() }))
 vi.mock('@/lib/credits/budget', () => ({
   getBudgetStatus: vi.fn(async () => ({ paused: false, usedPercent: 10 })),
@@ -21,6 +25,7 @@ import { reserve } from '@/lib/credits/reserve'
 import { GET } from '@/app/api/cron/daily/route'
 import { resetDb } from '../setup/db'
 import { grant, makeCtx, uid } from './helpers/credits'
+import { fakeCloudinary } from '@/lib/cloudinary/fake'
 
 const SECRET = 'test-cron-secret-0123456789'
 
@@ -92,10 +97,21 @@ describe('GET /api/cron/daily', () => {
     const ids = await stuckReceipts()
     const res = await call(`Bearer ${SECRET}`)
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ swept: 2 })
+    expect(await res.json()).toEqual({ swept: 2, cleaned: 0 })
     for (const id of ids) {
       expect(await db.receipt.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: 'FAILED', failureReason: 'timeout' })
     }
     expect(await db.creditEntry.count({ where: { kind: 'REFUND' } })).toBe(2)
+  })
+
+  it('PR-10 cron runs asset cleanup and a cleanup failure never makes it throw', async () => {
+    vi.stubEnv('CRON_SECRET', SECRET)
+    fakeCloudinary.reset()
+    await db.assetCleanup.createMany({ data: [{ prefix: 'admuvo/w/a/' }, { prefix: 'admuvo/w/b/' }] })
+    fakeCloudinary.failNext('deletePrefix')
+    const res = await call(`Bearer ${SECRET}`)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ swept: 0, cleaned: 1 })
+    expect(await db.assetCleanup.count()).toBe(1)
   })
 })
