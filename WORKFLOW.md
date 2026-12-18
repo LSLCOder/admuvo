@@ -2,7 +2,7 @@
 Project: admuvo
 Feature: initial product V1  (spec: spec/capability-map.md -> spec/SPEC-<module>.md)
 Stage: 5 Build (TDD)
-Next: projects finished on v1-projects (reviewed, all tests green); waiting on merge choice, then generation (Phase 4)
+Next: projects merged to master (2026-12-18); write the generation plan (Phase 4) — G0 spike spends Cloudinary quota, ask first
 
 ## Done
 - [x] 0 Setup - stage skills checked; git init + Next.js 16 / Tailwind 4 scaffold (2026-12-13)

@@ -7,11 +7,11 @@ criterion (WS-, CR-, PR-, GE-, CE-, FI-) has a passing test (or a recorded manua
 all pass.
 
 ## Next Step
-Merge projects (branch v1-projects) per the user's choice, then write the generation plan (Phase 4);
+Projects merged to master 2026-12-18. Write the generation plan (Phase 4);
 G0 spike spends real Cloudinary quota: ask first.
 
 ## Current Phase
-Phase 3 (built and reviewed; awaiting merge)
+Phase 4 (next)
 
 ## How this plan works
 - This file is the **roadmap**: every module's tasks with the success criteria each one proves, in
