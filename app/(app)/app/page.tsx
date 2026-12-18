@@ -40,7 +40,7 @@ async function ProjectsContent({ searchParams }: { searchParams: Promise<{ [key:
         ) : null}
         {nextCursor ? (
           <Link href={`/app?cursor=${encodeURIComponent(nextCursor)}`} className={PAGER}>
-            Load more
+            Older projects
           </Link>
         ) : null}
       </div>

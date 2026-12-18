@@ -74,7 +74,7 @@ export function ProjectTitle({ projectId, name }: { projectId: string; name: str
           aria-invalid={error ? true : undefined}
           className="h-11 min-w-0 flex-1 rounded-input border border-border bg-surface px-3 text-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         />
-        <Button type="submit" variant="primary" size="lg" disabled={pending} aria-label="Save name">
+        <Button type="submit" variant="primary" size="lg" disabled={pending}>
           {pending ? 'Saving...' : 'Save'}
         </Button>
         <Button type="button" variant="ghost" size="lg" onClick={() => setEditing(false)} disabled={pending}>

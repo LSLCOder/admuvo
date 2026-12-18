@@ -1,10 +1,11 @@
 'use client'
 
-import { useRef, useState, useTransition } from 'react'
+import { useRef, useState } from 'react'
 import { ImagePlus } from 'lucide-react'
 import { createProject, createUploadSignature } from '@/lib/projects/actions'
-import { UPLOAD_MESSAGES, checkUpload, nameFromFileName } from '@/lib/projects/rules'
+import { UPLOAD_MESSAGES, UPLOAD_RULES, checkUpload, nameFromFileName } from '@/lib/projects/rules'
 import type { SignedUpload } from '@/lib/cloudinary/provider'
+import { Button } from '@/components/ui/button'
 
 type Phase = 'idle' | 'dragging' | 'checking' | 'uploading' | 'creating' | 'error'
 
@@ -59,8 +60,12 @@ export function UploadDropZone() {
   const [phase, setPhase] = useState<Phase>('idle')
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const [, startTransition] = useTransition()
+  // Set when the upload is stored but the server could not confirm it (image service busy): retry
+  // createProject with the same id instead of uploading again.
+  const [retry, setRetry] = useState<{ projectId: string; name: string } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  // State updates are async: a ref blocks a second drop/pick that arrives before the re-render.
+  const workingRef = useRef(false)
 
   const busy = phase === 'checking' || phase === 'uploading' || phase === 'creating'
 
@@ -70,10 +75,25 @@ export function UploadDropZone() {
     if (inputRef.current) inputRef.current.value = '' // allow choosing the same file again
   }
 
+  /** Runs the server re-check; on success the action redirects, so only failures come back. */
+  async function confirm(input: { projectId: string; name: string }) {
+    setPhase('creating')
+    const result = await createProject(input)
+    setRetry(result.error === 'unavailable' ? input : null)
+    fail(CREATE_ERRORS[result.error])
+  }
+
   async function handleFile(file: File) {
     setError(null)
+    setRetry(null)
     setProgress(0)
     setPhase('checking')
+
+    // Format and size first: cheap, and a non-image never reaches the decoder. The placeholder
+    // dimensions pass the size rule, so only format/bytes can fail here.
+    const minSide = UPLOAD_RULES.minShortSide
+    const early = checkUpload({ format: formatOf(file), bytes: file.size, width: minSide, height: minSide })
+    if (early) return fail(UPLOAD_MESSAGES[early])
 
     let width = 0
     let height = 0
@@ -99,20 +119,35 @@ export function UploadDropZone() {
       }
       setPhase('uploading')
       await uploadToCloudinary(file, sig.upload, setProgress)
-      setPhase('creating')
-      // On success the server action redirects to the new project, so only failures come back.
-      const result = await createProject({ projectId: sig.projectId, name: nameFromFileName(file.name) })
-      fail(CREATE_ERRORS[result.error])
+      await confirm({ projectId: sig.projectId, name: nameFromFileName(file.name) })
     } catch (e) {
       fail(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
     }
   }
 
+  /** One job at a time: the ref guard holds until the job settles. */
+  function run(job: () => Promise<void>) {
+    if (workingRef.current) return
+    workingRef.current = true
+    void job().finally(() => {
+      workingRef.current = false
+    })
+  }
+
   function pick(file: File | undefined) {
     if (!file || busy) return
-    startTransition(() => {
-      void handleFile(file)
-    })
+    run(() => handleFile(file))
+  }
+
+  function tryAgain() {
+    if (!retry) return
+    const input = retry
+    setError(null)
+    run(() =>
+      confirm(input).catch((e: unknown) => {
+        fail(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
+      }),
+    )
   }
 
   const label =
@@ -174,6 +209,13 @@ export function UploadDropZone() {
       <div aria-live="polite" role="status" className="min-h-6 text-center text-[15px] font-medium text-danger">
         {error}
       </div>
+      {retry && phase === 'error' ? (
+        <div className="flex justify-center">
+          <Button variant="secondary" size="lg" onClick={tryAgain}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }

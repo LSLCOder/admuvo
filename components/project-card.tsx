@@ -34,7 +34,7 @@ export function ProjectCard({ project }: { project: Card }) {
           />
         </div>
         <div className="flex flex-col gap-1">
-          <h3 className="truncate font-sans text-[17px] font-semibold leading-6">{project.name}</h3>
+          <h2 className="truncate font-sans text-[17px] font-semibold leading-6">{project.name}</h2>
           <div className="flex items-center gap-2 text-[13px] text-subtle">
             <span
               aria-hidden="true"
