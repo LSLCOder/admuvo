@@ -34,7 +34,10 @@ export async function createProject(input: {
     if (e instanceof Unauthorized) return { ok: false, error: 'unauthorized' }
     throw e
   }
-  if (result.ok) redirect(`/app/projects/${result.projectId}`) // outside try/catch: it throws
+  if (result.ok) {
+    revalidatePath('/app') // the list must show the new project, not a cached page
+    redirect(`/app/projects/${result.projectId}`) // outside try/catch: it throws
+  }
   return result
 }
 
@@ -65,6 +68,9 @@ export async function deleteProject(input: {
     if (e instanceof Unauthorized) return { ok: false, error: 'unauthorized' }
     throw e
   }
-  if (result.ok) redirect('/app') // outside try/catch: it throws
+  if (result.ok) {
+    revalidatePath('/app') // the list must drop the deleted project
+    redirect('/app') // outside try/catch: it throws
+  }
   return result
 }

@@ -3,6 +3,7 @@ import type { AuthContext } from '@/lib/auth/types'
 import { resolveActorNames } from '@/lib/auth/actor-names'
 import { db } from '@/lib/db'
 import { getCloudinary } from '@/lib/cloudinary'
+import { THUMBNAIL_TRANSFORMATION } from '@/lib/cloudinary/provider'
 
 export const PAGE_SIZE = 24
 
@@ -55,4 +56,11 @@ export async function listProjects(
     })),
     nextCursor: rows.length > PAGE_SIZE ? page[page.length - 1].id : null,
   }
+}
+
+/** A larger delivery URL for the project page: same signed-free URL shape as the thumbnail. */
+export function projectImageUrl(publicId: string): string {
+  return getCloudinary()
+    .thumbnailUrl(publicId)
+    .replace(THUMBNAIL_TRANSFORMATION, 'c_limit,w_1200,h_1200,f_auto,q_auto')
 }
