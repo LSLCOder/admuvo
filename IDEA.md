@@ -1,4 +1,4 @@
-# AdMuse - Idea
+# Admuvo - Idea
 
 ## Problem
 Small sellers have decent product photos but no designer. Turning a photo into a polished ad for

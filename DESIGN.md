@@ -1,8 +1,8 @@
-# AdMuse - Design System (V1)
+# Admuvo - Design System (V1)
 
 Status: approved (2026-12-17)
 Sources: `ui-ux-pro-max` design-system search ("AI creative studio SaaS image editor": Minimalism &
-Swiss style, neutral canvas plus one creative accent), adjusted for AdMuse; specs in `spec/`.
+Swiss style, neutral canvas plus one creative accent), adjusted for Admuvo; specs in `spec/`.
 
 ## Principles
 1. **The product photo is the hero.** The UI is neutral (zinc greys) so users judge the image, not
@@ -109,7 +109,7 @@ approves `lucide-react`.)*
 ### Clerk components
 `<ClerkProvider appearance>` maps to the tokens: `colorPrimary` ink, `colorForeground` ink,
 `colorMutedForeground` muted, `colorBackground` surface, `borderRadius` 8 px, font Inter. Sign-in and
-sign-up pages center the Clerk card on `bg` with the AdMuse wordmark above it.
+sign-up pages center the Clerk card on `bg` with the Admuvo wordmark above it.
 
 ## Screens (structure)
 | Screen | Layout |

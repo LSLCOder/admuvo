@@ -1,4 +1,4 @@
-# Spec: chat-editing - AdMuse V1
+# Spec: chat-editing - Admuvo V1
 
 Status: approved (2026-12-17)
 Module: `chat-editing` (see `spec/capability-map.md`). Depends on: `generation`, `credits`.
@@ -53,7 +53,7 @@ A version is a complete description of an image, never a diff:
   generation and no charge.
 - **AI edit:** the parent's rendered image (base + adjustments, without the headline) is generated on
   with the concept runner (423 polling, 60 s timeout). The result is saved as its own asset
-  `admuse/<workspaceId>/<projectId>/versions/<versionId>`. The new version's base is that saved image,
+  `admuvo/<workspaceId>/<projectId>/versions/<versionId>`. The new version's base is that saved image,
   with adjustments reset and the headline carried over. **The next edit starts from that saved
   image.**
 - **Headline edit:** new version with the headline set; the base and adjustments are unchanged.
@@ -168,7 +168,7 @@ as FAILED (`timeout`), the same as concepts.
 - `@anthropic-ai/sdk`.
 - `ANTHROPIC_API_KEY` (required on Vercel; locally `ant auth login` also works).
 - `CHAT_MODEL` and `CHAT_MESSAGES_PER_USER_PER_DAY` (optional).
-- `ADMUSE_FAKE_PROVIDERS=1` also fakes Claude.
+- `ADMUVO_FAKE_PROVIDERS=1` also fakes Claude.
 
 ## Success Criteria
 Integration tests run against real Postgres with fake Claude and fake Cloudinary clients. Test names

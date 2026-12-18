@@ -1,4 +1,4 @@
-# Capability Map: AdMuse V1
+# Capability Map: Admuvo V1
 
 Status: approved (2026-12-15); amended 2026-12-17 (approve action moved to chat-editing)
 Source: IDEA.md

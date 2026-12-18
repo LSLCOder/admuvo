@@ -4,3 +4,10 @@ export class Unauthorized extends Error {
     this.name = 'Unauthorized'
   }
 }
+
+export class Forbidden extends Error {
+  constructor(message = 'forbidden') {
+    super(message)
+    this.name = 'Forbidden'
+  }
+}

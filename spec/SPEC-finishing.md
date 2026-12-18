@@ -1,4 +1,4 @@
-# Spec: finishing - AdMuse V1
+# Spec: finishing - Admuvo V1
 
 Status: approved (2026-12-17)
 Module: `finishing` (see `spec/capability-map.md`). Depends on: `chat-editing`.
@@ -27,7 +27,7 @@ download it as PNG or JPG at full resolution. Everything here is free to the use
 - A **rendition** is a version extended to an aspect ratio by Cloudinary generative fill (pad to the
   ratio at the image's own resolution, so nothing is upscaled or cropped). It is generated with the
   concept runner (423 polling, 60 s timeout) and **saved as its own asset**
-  `admuse/<workspaceId>/<projectId>/renditions/<versionId>-<aspect>`.
+  `admuvo/<workspaceId>/<projectId>/renditions/<versionId>-<aspect>`.
 - One rendition per (version, aspect), enforced by a unique key, so each size is generated **once**.
   A double click or a teammate asking for the same size waits for, or reuses, the same rendition.
 - A rendition contains the base and adjustments, **without the headline**; the headline is drawn on

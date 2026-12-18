@@ -8,3 +8,12 @@ export function withSchema(url: string, schema: string): string {
   parsed.searchParams.set('schema', schema.trim())
   return parsed.toString()
 }
+
+/** Neon: switches a pooled host (`ep-xxx-pooler.…`) to the direct one. No-op when not pooled. */
+export function toDirectUrl(url: string): string {
+  const parsed = new URL(url)
+  const [first, ...rest] = parsed.hostname.split('.')
+  if (!first.endsWith('-pooler')) return url
+  parsed.hostname = [first.slice(0, -'-pooler'.length), ...rest].join('.')
+  return parsed.toString()
+}

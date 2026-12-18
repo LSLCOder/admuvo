@@ -5,7 +5,7 @@ export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
       <header className="mx-auto flex w-full max-w-[1120px] items-center justify-between px-4 py-4">
-        <span className="font-display text-xl font-bold">AdMuse</span>
+        <span className="font-display text-xl font-bold">Admuvo</span>
         <nav className="flex items-center gap-3">
           <Link href="/sign-in" className="text-[15px] font-medium text-muted hover:text-ink">
             Sign in
