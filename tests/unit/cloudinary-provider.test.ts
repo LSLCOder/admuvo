@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { fakeCloudinary } from '@/lib/cloudinary/fake'
 import { AssetNotFound } from '@/lib/cloudinary/provider'
 
@@ -46,13 +46,14 @@ describe('fake cloudinary provider', () => {
     await expect(fakeCloudinary.deletePrefix('a/')).resolves.toBeUndefined()
   })
   it('PR-2 signUpload echoes folder/publicId with fixed formats and transformation', () => {
-    const signed = fakeCloudinary.signUpload({ folder: 'admuvo/w/p', publicId: 'original' })
+    const signed = fakeCloudinary.signUpload({ publicId: 'admuvo/w/p/original', assetFolder: 'admuvo/w/p' })
     expect(signed).toMatchObject({
       cloudName: 'fake-cloud',
       apiKey: 'fake-key',
       signature: 'fake-signature',
-      folder: 'admuvo/w/p',
-      publicId: 'original',
+      publicId: 'admuvo/w/p/original',
+      assetFolder: 'admuvo/w/p',
+      overwrite: 'false',
       allowedFormats: 'jpg,png,webp',
       transformation: 'c_limit,w_3000,h_3000',
     })
@@ -62,6 +63,13 @@ describe('fake cloudinary provider', () => {
     expect(fakeCloudinary.thumbnailUrl('a/b')).toBe(
       'https://fake.cloudinary.test/c_fill,w_400,h_400,f_auto,q_auto/a/b',
     )
+  })
+  it('PR-3 fake state lives on globalThis and is shared across module instances', async () => {
+    vi.resetModules()
+    const other = await import('@/lib/cloudinary/fake')
+    expect(other.fakeCloudinary).not.toBe(fakeCloudinary)
+    fakeCloudinary.seed(asset)
+    await expect(other.fakeCloudinary.getAsset(asset.publicId)).resolves.toEqual(asset)
   })
   it('reset clears calls and assets', async () => {
     fakeCloudinary.seed(asset)

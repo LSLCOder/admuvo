@@ -40,6 +40,13 @@ describe('projects rules', () => {
   it('PR-4 checks the narrow side when width is the short one', () => {
     expect(checkUpload({ ...ok, width: 511, height: 900 })).toBe('too_small')
   })
+  it('PR-4 fails closed on non-finite sizes', () => {
+    expect(checkUpload({ ...ok, width: NaN })).toBe('too_small')
+    expect(checkUpload({ ...ok, height: undefined as unknown as number })).toBe('too_small')
+    expect(checkUpload({ ...ok, bytes: NaN })).toBe('too_large')
+    expect(checkUpload({ ...ok, bytes: undefined as unknown as number })).toBe('too_large')
+    expect(checkUpload({ ...ok, format: 'gif', width: NaN })).toBe('format')
+  })
   it('PR-4 exposes the rule constants', () => {
     expect(UPLOAD_RULES).toEqual({
       formats: ['jpg', 'png', 'webp'],

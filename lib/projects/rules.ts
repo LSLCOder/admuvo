@@ -19,7 +19,9 @@ export function checkUpload(c: UploadCheck): UploadRejection | null {
   const lower = c.format.toLowerCase()
   const format = lower === 'jpeg' ? 'jpg' : lower
   if (!(UPLOAD_RULES.formats as readonly string[]).includes(format)) return 'format'
-  if (c.bytes > UPLOAD_RULES.maxBytes) return 'too_large'
+  // Fail closed: NaN/undefined/Infinity sizes are rejected, never accepted.
+  if (!Number.isFinite(c.bytes) || c.bytes > UPLOAD_RULES.maxBytes) return 'too_large'
+  if (!Number.isFinite(c.width) || !Number.isFinite(c.height)) return 'too_small'
   if (Math.min(c.width, c.height) < UPLOAD_RULES.minShortSide) return 'too_small'
   return null
 }

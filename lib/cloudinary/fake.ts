@@ -9,9 +9,20 @@ import {
 
 type FailableMethod = 'getAsset' | 'deletePrefix' | 'deleteAsset'
 
-const assets = new Map<string, AssetInfo>()
-const failures = new Map<FailableMethod, Error>()
-const calls: { method: string; arg: unknown }[] = []
+type FakeState = {
+  assets: Map<string, AssetInfo>
+  failures: Map<FailableMethod, Error>
+  calls: { method: string; arg: unknown }[]
+}
+
+// One store per process, so separate module instances (bundles) share it.
+const g = globalThis as { __admuvoFakeCloudinary?: FakeState }
+const state: FakeState = (g.__admuvoFakeCloudinary ??= {
+  assets: new Map(),
+  failures: new Map(),
+  calls: [],
+})
+const { assets, failures, calls } = state
 
 function maybeFail(method: FailableMethod) {
   const error = failures.get(method)
@@ -39,16 +50,17 @@ export const fakeCloudinary: CloudinaryProvider & {
   failNext(method, error = new Error('fake failure')) {
     failures.set(method, error)
   },
-  signUpload({ folder, publicId }) {
+  signUpload({ publicId, assetFolder }) {
     return {
       cloudName: 'fake-cloud',
       apiKey: 'fake-key',
       timestamp: Math.floor(Date.now() / 1000),
       signature: 'fake-signature',
-      folder,
       publicId,
+      assetFolder,
       allowedFormats: ALLOWED_FORMATS,
       transformation: INCOMING_TRANSFORMATION,
+      overwrite: 'false',
     }
   },
   async getAsset(publicId) {

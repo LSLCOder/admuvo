@@ -3,6 +3,7 @@ import { v2 as cloudinary } from 'cloudinary'
 import {
   ALLOWED_FORMATS,
   INCOMING_TRANSFORMATION,
+  THUMBNAIL_TRANSFORMATION,
   AssetNotFound,
   type CloudinaryProvider,
 } from '@/lib/cloudinary/provider'
@@ -23,15 +24,16 @@ function config() {
 }
 
 export const realCloudinary: CloudinaryProvider = {
-  signUpload({ folder, publicId }) {
+  signUpload({ publicId, assetFolder }) {
     const c = config()
     const timestamp = Math.floor(Date.now() / 1000)
     const signature = cloudinary.utils.api_sign_request(
       {
-        folder,
+        asset_folder: assetFolder,
         public_id: publicId,
         allowed_formats: ALLOWED_FORMATS,
         transformation: INCOMING_TRANSFORMATION,
+        overwrite: 'false',
         timestamp,
       },
       c.api_secret,
@@ -41,10 +43,11 @@ export const realCloudinary: CloudinaryProvider = {
       apiKey: c.api_key,
       timestamp,
       signature,
-      folder,
       publicId,
+      assetFolder,
       allowedFormats: ALLOWED_FORMATS,
       transformation: INCOMING_TRANSFORMATION,
+      overwrite: 'false',
     }
   },
   async getAsset(publicId) {
@@ -71,10 +74,8 @@ export const realCloudinary: CloudinaryProvider = {
     }
   },
   thumbnailUrl(publicId) {
-    config()
-    return cloudinary.url(publicId, {
-      transformation: [{ crop: 'fill', width: 400, height: 400, fetch_format: 'auto', quality: 'auto' }],
-      secure: true,
-    })
+    // URL building needs only the cloud name, not the API secret.
+    if (!cloudinary.config().cloud_name) throw new Error('CLOUDINARY_URL is not set')
+    return cloudinary.url(publicId, { raw_transformation: THUMBNAIL_TRANSFORMATION, secure: true })
   },
 }
