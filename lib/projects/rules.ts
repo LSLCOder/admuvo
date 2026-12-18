@@ -12,7 +12,8 @@ export type UploadRejection = 'format' | 'too_large' | 'too_small'
 export const UPLOAD_MESSAGES: Record<UploadRejection, string> = {
   format: 'Use a JPG, PNG or WebP image.',
   too_large: 'The file is over 10 MB.',
-  too_small: 'The image is too small: the short side must be at least 512 px.',
+  too_small:
+    'The image is too small: the short side must be at least 512 px (very wide or tall images are scaled down to 3000 px first).',
 }
 
 export function checkUpload(c: UploadCheck): UploadRejection | null {
@@ -22,8 +23,15 @@ export function checkUpload(c: UploadCheck): UploadRejection | null {
   // Fail closed: NaN/undefined/Infinity sizes are rejected, never accepted.
   if (!Number.isFinite(c.bytes) || c.bytes > UPLOAD_RULES.maxBytes) return 'too_large'
   if (!Number.isFinite(c.width) || !Number.isFinite(c.height)) return 'too_small'
-  if (Math.min(c.width, c.height) < UPLOAD_RULES.minShortSide) return 'too_small'
+  if (storedShortSide(c.width, c.height) < UPLOAD_RULES.minShortSide) return 'too_small'
   return null
+}
+
+/** The short side after the incoming `c_limit` to 3000 px, so the browser and the server agree. */
+function storedShortSide(width: number, height: number): number {
+  const min = Math.min(width, height)
+  const max = Math.max(width, height)
+  return max > UPLOAD_RULES.maxLongSide ? (min * UPLOAD_RULES.maxLongSide) / max : min
 }
 
 const MAX_NAME = 80

@@ -24,7 +24,12 @@ export class AssetNotFound extends Error {
 
 export const ALLOWED_FORMATS = 'jpg,png,webp'
 export const INCOMING_TRANSFORMATION = `c_limit,w_${UPLOAD_RULES.maxLongSide},h_${UPLOAD_RULES.maxLongSide}`
-export const THUMBNAIL_TRANSFORMATION = 'c_fill,w_400,h_400,f_auto,q_auto'
+export type ImageSize = 'thumb' | 'page'
+/** Delivery transformations: a square card thumbnail and a larger, uncropped image for the project page. */
+export const IMAGE_TRANSFORMATIONS: Record<ImageSize, string> = {
+  thumb: 'c_fill,w_400,h_400,f_auto,q_auto',
+  page: 'c_limit,w_1200,h_1200,f_auto,q_auto',
+}
 
 export interface CloudinaryProvider {
   signUpload(p: { publicId: string; assetFolder: string }): SignedUpload
@@ -33,5 +38,6 @@ export interface CloudinaryProvider {
   deleteAsset(publicId: string): Promise<void>
   /** Deletes the resources under the prefix, then the folder. */
   deletePrefix(prefix: string): Promise<void>
-  thumbnailUrl(publicId: string): string
+  /** Delivery URL for a fixed size; the real provider signs it on the server. */
+  imageUrl(publicId: string, size: ImageSize): string
 }

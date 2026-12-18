@@ -27,8 +27,20 @@ describe('projects rules', () => {
     const r = checkUpload({ ...ok, width: 800, height: 511 })
     expect(r).toBe('too_small')
     expect(UPLOAD_MESSAGES.too_small).toBe(
-      'The image is too small: the short side must be at least 512 px.',
+      'The image is too small: the short side must be at least 512 px (very wide or tall images are scaled down to 3000 px first).',
     )
+  })
+  it('PR-4 checks the short side after the incoming 3000 px limit', () => {
+    // 6000x600 is stored as 3000x300.
+    expect(checkUpload({ ...ok, width: 6000, height: 600 })).toBe('too_small')
+    expect(checkUpload({ ...ok, width: 600, height: 6000 })).toBe('too_small')
+    expect(checkUpload({ ...ok, width: 3000, height: 512 })).toBeNull()
+    // 6000x1100 is stored as 3000x550.
+    expect(checkUpload({ ...ok, width: 6000, height: 1100 })).toBeNull()
+    expect(checkUpload({ ...ok, width: 1100, height: 6000 })).toBeNull()
+    // Exactly at the edge: 6000x1024 -> 3000x512.
+    expect(checkUpload({ ...ok, width: 6000, height: 1024 })).toBeNull()
+    expect(checkUpload({ ...ok, width: 6000, height: 1023 })).toBe('too_small')
   })
   it('PR-4 accepts jpeg 512x512 at exactly 10485760 bytes', () => {
     expect(checkUpload({ format: 'jpeg', bytes: 10485760, width: 512, height: 512 })).toBeNull()

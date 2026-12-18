@@ -5,7 +5,8 @@ import { auth } from '@clerk/nextjs/server'
 import { ArrowLeft } from 'lucide-react'
 import { getAuthContext } from '@/lib/auth/context'
 import { can } from '@/lib/auth/policy'
-import { getProject, projectImageUrl } from '@/lib/projects/read'
+import { getCloudinary } from '@/lib/cloudinary'
+import { getProject } from '@/lib/projects/read'
 import { ProjectTitle } from '@/components/project-title'
 import { DeleteProjectButton } from '@/components/delete-project-button'
 
@@ -29,7 +30,7 @@ async function ProjectContent({ params }: { params: Promise<{ projectId: string 
       <div className="flex justify-center rounded-canvas bg-stage p-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary delivers the sized, optimised image */}
         <img
-          src={projectImageUrl(project.originalPublicId)}
+          src={getCloudinary().imageUrl(project.originalPublicId, 'page')}
           alt={`Original photo of ${project.name}`}
           className="max-h-[70vh] w-auto max-w-full rounded-card object-contain"
         />

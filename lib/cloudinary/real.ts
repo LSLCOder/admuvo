@@ -3,7 +3,7 @@ import { v2 as cloudinary } from 'cloudinary'
 import {
   ALLOWED_FORMATS,
   INCOMING_TRANSFORMATION,
-  THUMBNAIL_TRANSFORMATION,
+  IMAGE_TRANSFORMATIONS,
   AssetNotFound,
   type CloudinaryProvider,
 } from '@/lib/cloudinary/provider'
@@ -73,9 +73,9 @@ export const realCloudinary: CloudinaryProvider = {
       if (httpCode(e) !== 404) throw e
     }
   },
-  thumbnailUrl(publicId) {
-    // URL building needs only the cloud name, not the API secret.
-    if (!cloudinary.config().cloud_name) throw new Error('CLOUDINARY_URL is not set')
-    return cloudinary.url(publicId, { raw_transformation: THUMBNAIL_TRANSFORMATION, secure: true })
+  imageUrl(publicId, size) {
+    // Signed on the server (the secret never reaches the client), so only these sizes can be delivered.
+    config()
+    return cloudinary.url(publicId, { raw_transformation: IMAGE_TRANSFORMATIONS[size], secure: true, sign_url: true })
   },
 }

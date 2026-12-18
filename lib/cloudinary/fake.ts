@@ -1,7 +1,7 @@
 import {
   ALLOWED_FORMATS,
   INCOMING_TRANSFORMATION,
-  THUMBNAIL_TRANSFORMATION,
+  IMAGE_TRANSFORMATIONS,
   AssetNotFound,
   type AssetInfo,
   type CloudinaryProvider,
@@ -80,7 +80,7 @@ export const fakeCloudinary: CloudinaryProvider & {
     maybeFail('deletePrefix')
     for (const id of [...assets.keys()]) if (id.startsWith(prefix)) assets.delete(id)
   },
-  thumbnailUrl(publicId) {
-    return `https://fake.cloudinary.test/${THUMBNAIL_TRANSFORMATION}/${publicId}`
+  imageUrl(publicId, size) {
+    return `https://fake.cloudinary.test/${IMAGE_TRANSFORMATIONS[size]}/${publicId}`
   },
 }

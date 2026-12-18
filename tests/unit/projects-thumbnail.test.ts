@@ -1,11 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-
-vi.mock('server-only', () => ({}))
-vi.mock('@/lib/db', () => ({ db: {} }))
-vi.mock('@/lib/cloudinary', () => ({ getCloudinary: vi.fn() }))
-vi.mock('@/lib/auth/actor-names', () => ({ resolveActorNames: vi.fn() }))
-
-import { thumbnailPublicId } from '@/lib/projects/read'
+import { describe, expect, it } from 'vitest'
+import { thumbnailPublicId } from '@/lib/projects/thumbnail'
 
 describe('thumbnailPublicId', () => {
   it('PR-7 thumbnail uses the approved version when set, else the original', () => {

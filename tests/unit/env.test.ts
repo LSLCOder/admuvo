@@ -34,11 +34,20 @@ describe('env', () => {
     expect(parseEnv({ ...base, UPLOADS_PER_USER_PER_DAY: '20' }).UPLOADS_PER_USER_PER_DAY).toBe('20')
   })
   it('PR-2 fake providers flag is refused in production, accepted otherwise', () => {
-    const prod = { ...base, CRON_SECRET: 'c', VERCEL_ENV: 'production' }
+    const prod = { ...base, CRON_SECRET: 'c', VERCEL_ENV: 'production', CLOUDINARY_URL: 'cloudinary://k:s@c' }
     expect(() => parseEnv({ ...prod, ADMUVO_FAKE_PROVIDERS: '1' })).toThrow('ADMUVO_FAKE_PROVIDERS')
     expect(parseEnv({ ...base, VERCEL_ENV: 'preview', ADMUVO_FAKE_PROVIDERS: '1' }).ADMUVO_FAKE_PROVIDERS).toBe('1')
     expect(parseEnv({ ...prod }).ADMUVO_FAKE_PROVIDERS).toBeUndefined()
     expect(() => parseEnv({ ...base, ADMUVO_FAKE_PROVIDERS: '0' })).toThrow('ADMUVO_FAKE_PROVIDERS')
+  })
+  it('PR-2 CLOUDINARY_URL is required in production when the fake providers are off', () => {
+    const prod = { ...base, CRON_SECRET: 'c', VERCEL_ENV: 'production' }
+    expect(() => parseEnv(prod)).toThrow('CLOUDINARY_URL')
+    expect(() => parseEnv({ ...prod, CLOUDINARY_URL: '' })).toThrow('CLOUDINARY_URL')
+    expect(parseEnv({ ...prod, CLOUDINARY_URL: 'cloudinary://k:s@c' }).CLOUDINARY_URL).toBe('cloudinary://k:s@c')
+    // Not production: optional.
+    expect(parseEnv({ ...base, VERCEL_ENV: 'preview' }).CLOUDINARY_URL).toBeUndefined()
+    expect(parseEnv(base).CLOUDINARY_URL).toBeUndefined()
   })
   it('PR-2 accepts the public Cloudinary vars', () => {
     const e = parseEnv({ ...base, NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: 'c', NEXT_PUBLIC_CLOUDINARY_API_KEY: 'k' })

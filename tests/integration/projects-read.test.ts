@@ -32,7 +32,7 @@ describe('listProjects', () => {
     expect(items.map((i) => i.id)).toEqual([a.id, b.id])
     expect(nextCursor).toBeNull()
     expect(items[0]).toMatchObject({ name: 'A2', createdByName: `Name ${ctx.userId}`, approved: false })
-    expect(items[0].thumbnailUrl).toContain(a.originalPublicId)
+    expect(items[0].thumbnailUrl).toBe(`https://fake.cloudinary.test/c_fill,w_400,h_400,f_auto,q_auto/${a.originalPublicId}`)
   })
 
   it('PR-7 24 per page and the cursor returns the next page without overlap', async () => {

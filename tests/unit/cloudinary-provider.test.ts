@@ -59,9 +59,12 @@ describe('fake cloudinary provider', () => {
     })
     expect(typeof signed.timestamp).toBe('number')
   })
-  it('PR-2 thumbnailUrl uses the fixed transformation', () => {
-    expect(fakeCloudinary.thumbnailUrl('a/b')).toBe(
+  it('PR-7 imageUrl uses the fixed transformation for each size', () => {
+    expect(fakeCloudinary.imageUrl('a/b', 'thumb')).toBe(
       'https://fake.cloudinary.test/c_fill,w_400,h_400,f_auto,q_auto/a/b',
+    )
+    expect(fakeCloudinary.imageUrl('a/b', 'page')).toBe(
+      'https://fake.cloudinary.test/c_limit,w_1200,h_1200,f_auto,q_auto/a/b',
     )
   })
   it('PR-3 fake state lives on globalThis and is shared across module instances', async () => {

@@ -36,6 +36,9 @@ const envSchema = z
     if (value.ADMUVO_FAKE_PROVIDERS === '1' && value.VERCEL_ENV === 'production') {
       ctx.addIssue({ code: 'custom', path: ['ADMUVO_FAKE_PROVIDERS'], message: 'not allowed in production' })
     }
+    if (value.VERCEL_ENV === 'production' && value.ADMUVO_FAKE_PROVIDERS !== '1' && !value.CLOUDINARY_URL) {
+      ctx.addIssue({ code: 'custom', path: ['CLOUDINARY_URL'], message: 'required in production' })
+    }
   })
 
 export type Env = z.infer<typeof envSchema>
