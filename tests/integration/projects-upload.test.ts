@@ -1,7 +1,10 @@
-// Must be set before any module that loads @/lib/env is imported.
-process.env.ADMUVO_FAKE_PROVIDERS = '1'
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// Imports are hoisted above plain statements, so set the flag in vi.hoisted (runs before any import
+// that loads @/lib/env).
+vi.hoisted(() => {
+  process.env.ADMUVO_FAKE_PROVIDERS = '1'
+})
 
 vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn() }))
 vi.mock('next/server', () => ({ connection: async () => {} }))
@@ -33,6 +36,9 @@ describe('createUploadSignature', () => {
     expect(res.upload.allowedFormats).toBe('jpg,png,webp')
     expect(res.upload.transformation).toBe('c_limit,w_3000,h_3000')
     expect(res.upload.overwrite).toBe('false')
+    // Proves the fake provider is in use.
+    expect(res.upload.signature).toBe('fake-signature')
+    expect(res.upload.cloudName).toBe('fake-cloud')
     // The client can pass nothing.
     expect(createUploadSignature.length).toBe(0)
   })
