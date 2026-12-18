@@ -1,0 +1,45 @@
+// Pure upload rules: no server-only import, used by the browser check and the server re-check.
+export const UPLOAD_RULES = {
+  formats: ['jpg', 'png', 'webp'],
+  maxBytes: 10485760,
+  minShortSide: 512,
+  maxLongSide: 3000,
+} as const
+
+export type UploadCheck = { format: string; bytes: number; width: number; height: number }
+export type UploadRejection = 'format' | 'too_large' | 'too_small'
+
+export const UPLOAD_MESSAGES: Record<UploadRejection, string> = {
+  format: 'Use a JPG, PNG or WebP image.',
+  too_large: 'The file is over 10 MB.',
+  too_small: 'The image is too small: the short side must be at least 512 px.',
+}
+
+export function checkUpload(c: UploadCheck): UploadRejection | null {
+  const lower = c.format.toLowerCase()
+  const format = lower === 'jpeg' ? 'jpg' : lower
+  if (!(UPLOAD_RULES.formats as readonly string[]).includes(format)) return 'format'
+  if (c.bytes > UPLOAD_RULES.maxBytes) return 'too_large'
+  if (Math.min(c.width, c.height) < UPLOAD_RULES.minShortSide) return 'too_small'
+  return null
+}
+
+const MAX_NAME = 80
+
+export function normalizeProjectName(raw: string): string | null {
+  const name = raw.trim()
+  return name.length === 0 || name.length > MAX_NAME ? null : name
+}
+
+export function nameFromFileName(fileName: string): string {
+  const base = fileName.replace(/\.[^.]*$/, '')
+  const name = base.replace(/[_-]+/g, ' ').trim().slice(0, MAX_NAME).trim()
+  return name || 'Untitled project'
+}
+
+export const projectFolder = (workspaceId: string, projectId: string) =>
+  `admuvo/${workspaceId}/${projectId}`
+export const originalPublicId = (workspaceId: string, projectId: string) =>
+  `${projectFolder(workspaceId, projectId)}/original`
+export const cleanupPrefix = (workspaceId: string, projectId: string) =>
+  `${projectFolder(workspaceId, projectId)}/`

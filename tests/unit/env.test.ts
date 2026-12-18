@@ -28,4 +28,20 @@ describe('env', () => {
     expect(parseEnv({ ...base, CLOUDINARY_BUDGET_PAUSE_PERCENT: '100' }).CLOUDINARY_BUDGET_PAUSE_PERCENT).toBe('100')
     expect(parseEnv({ ...base, CLOUDINARY_BUDGET_PAUSE_PERCENT: '1' }).CLOUDINARY_BUDGET_PAUSE_PERCENT).toBe('1')
   })
+  it('PR-6 UPLOADS_PER_USER_PER_DAY must be a positive integer', () => {
+    expect(() => parseEnv({ ...base, UPLOADS_PER_USER_PER_DAY: '0' })).toThrow('UPLOADS_PER_USER_PER_DAY')
+    expect(() => parseEnv({ ...base, UPLOADS_PER_USER_PER_DAY: 'abc' })).toThrow('UPLOADS_PER_USER_PER_DAY')
+    expect(parseEnv({ ...base, UPLOADS_PER_USER_PER_DAY: '20' }).UPLOADS_PER_USER_PER_DAY).toBe('20')
+  })
+  it('PR-2 fake providers flag is refused in production, accepted otherwise', () => {
+    const prod = { ...base, CRON_SECRET: 'c', VERCEL_ENV: 'production' }
+    expect(() => parseEnv({ ...prod, ADMUVO_FAKE_PROVIDERS: '1' })).toThrow('ADMUVO_FAKE_PROVIDERS')
+    expect(parseEnv({ ...base, VERCEL_ENV: 'preview', ADMUVO_FAKE_PROVIDERS: '1' }).ADMUVO_FAKE_PROVIDERS).toBe('1')
+    expect(parseEnv({ ...prod }).ADMUVO_FAKE_PROVIDERS).toBeUndefined()
+    expect(() => parseEnv({ ...base, ADMUVO_FAKE_PROVIDERS: '0' })).toThrow('ADMUVO_FAKE_PROVIDERS')
+  })
+  it('PR-2 accepts the public Cloudinary vars', () => {
+    const e = parseEnv({ ...base, NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: 'c', NEXT_PUBLIC_CLOUDINARY_API_KEY: 'k' })
+    expect(e.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME).toBe('c')
+  })
 })

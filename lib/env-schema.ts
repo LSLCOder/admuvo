@@ -22,12 +22,19 @@ const envSchema = z
       .optional(),
     RECEIPT_STUCK_MINUTES: nonNegativeInt.refine((v) => Number(v) >= 1).optional(),
     CLOUDINARY_URL: z.string().optional(),
+    NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: z.string().optional(),
+    NEXT_PUBLIC_CLOUDINARY_API_KEY: z.string().optional(),
+    UPLOADS_PER_USER_PER_DAY: nonNegativeInt.refine((v) => Number(v) >= 1).optional(),
+    ADMUVO_FAKE_PROVIDERS: z.literal('1').optional(),
     VERCEL_ENV: z.string().optional(),
     CRON_SECRET: z.string().optional(),
   })
   .superRefine((value, ctx) => {
     if (value.VERCEL_ENV === 'production' && !value.CRON_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['CRON_SECRET'], message: 'required in production' })
+    }
+    if (value.ADMUVO_FAKE_PROVIDERS === '1' && value.VERCEL_ENV === 'production') {
+      ctx.addIssue({ code: 'custom', path: ['ADMUVO_FAKE_PROVIDERS'], message: 'not allowed in production' })
     }
   })
 
