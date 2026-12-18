@@ -294,7 +294,7 @@ Read first: bundled docs `app/api-reference/file-conventions/proxy.md`, `.../loa
   `components/ui/button.tsx`, `lib/clerk-appearance.ts`
 - Move/modify: `app/page.tsx` -> `app/(marketing)/page.tsx` (minimal: header, hero headline,
   "Start free" accent button to `/sign-up`; full landing is task F5), `app/layout.tsx` (fonts,
-  ClerkProvider, metadata "AdMuse"), `app/globals.css` (tokens)
+  ClerkProvider, metadata "Admuvo"), `app/globals.css` (tokens)
 
 **Interfaces:**
 - Consumes: `can` (Task 3), `getAuthContext` (Task 4).
@@ -338,7 +338,7 @@ Read first: bundled docs `app/api-reference/file-conventions/proxy.md`, `.../loa
 
 **Files:** none (external config); record result in `findings.md`.
 
-- [ ] **Step 1:** With the Clerk MCP tools: `list_applications` -> pick AdMuse app ->
+- [ ] **Step 1:** With the Clerk MCP tools: `list_applications` -> pick Admuvo app ->
   `get_instance_config` + `get_instance_config_schema` for the **development** instance; record the
   current org creation limit and membership limit.
 - [ ] **Step 2:** `patch_instance_config` with **`dry_run: true`**: organizations enabled,

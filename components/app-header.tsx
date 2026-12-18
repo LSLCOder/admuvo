@@ -7,7 +7,7 @@ import { CreditPill, CreditPillFallback } from '@/components/credit-pill'
 export function Wordmark() {
   return (
     <Link href="/app" className="font-display text-xl font-bold text-ink">
-      AdMuse
+      Admuvo
     </Link>
   )
 }

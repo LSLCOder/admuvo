@@ -17,7 +17,7 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "AdMuse",
+  title: "Admuvo",
   description: "Turn a product photo into ad-ready creative.",
 };
 

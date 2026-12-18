@@ -1,7 +1,7 @@
-# Task Plan: AdMuse V1 build (stage 5 of WORKFLOW.md)
+# Task Plan: Admuvo V1 build (stage 5 of WORKFLOW.md)
 
 ## Goal
-Build AdMuse V1 exactly as specified in `spec/` and `DESIGN.md`, test-first, so that every success
+Build Admuvo V1 exactly as specified in `spec/` and `DESIGN.md`, test-first, so that every success
 criterion (WS-, CR-, PR-, GE-, CE-, FI-) has a passing test (or a recorded manual check), and
 `npm run build`, `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run test:int`, `npm run test:e2e`
 all pass.
@@ -57,7 +57,7 @@ Note: built on branch `v1-workspaces`; all tasks reviewed; WS-10 E2E waits on th
 - **Status:** in_progress
 
 ### Phase 3: projects
-- [ ] P1 Cloudinary server client + fake provider switch (`ADMUSE_FAKE_PROVIDERS`, refused when `VERCEL_ENV=production`)
+- [ ] P1 Cloudinary server client + fake provider switch (`ADMUVO_FAKE_PROVIDERS`, refused when `VERCEL_ENV=production`)
 - [ ] P2 Upload rules (shared pure checks) + `Project` / `UploadCount` / `AssetCleanup` models - PR-4
 - [ ] P3 `createUploadSignature()` + daily upload limit - PR-1, PR-6, PR-13
 - [ ] P4 `createProject()` with Admin API re-check, replay-safe - PR-2, PR-3, PR-5, PR-12

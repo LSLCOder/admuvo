@@ -1,4 +1,4 @@
-# Spec: generation - AdMuse V1
+# Spec: generation - Admuvo V1
 
 Status: approved (2026-12-17)
 Module: `generation` (see `spec/capability-map.md`). Depends on: `projects`, `credits`.
@@ -64,7 +64,7 @@ For each request the handler:
 4. Generates: requests the derived image URL of the project's original with the transformation.
    While Cloudinary answers 423 (still generating), it waits 2 s and tries again, until the 60 s
    timeout.
-5. On success, uploads that result as its own asset `admuse/<workspaceId>/<projectId>/concepts/<conceptId>`,
+5. On success, uploads that result as its own asset `admuvo/<workspaceId>/<projectId>/concepts/<conceptId>`,
    marks the concept READY with the public id and size, and calls `settle(done)`.
 6. On error, refusal or timeout: marks the concept FAILED with the reason (`error`, `refused`,
    `timeout`) and calls `settle(failed)`, which refunds the 2 credits. A late result is not saved.
@@ -127,7 +127,7 @@ enum ConceptStatus { PENDING READY FAILED }
 
 ## New env vars and fakes
 - `CONCEPT_TIMEOUT_SECONDS` (optional, default 60).
-- `ADMUSE_FAKE_PROVIDERS=1` switches Cloudinary generation (and later Anthropic) to a built-in fake for
+- `ADMUVO_FAKE_PROVIDERS=1` switches Cloudinary generation (and later Anthropic) to a built-in fake for
   E2E runs. Startup fails if it is set when `VERCEL_ENV=production`.
 
 ## Success Criteria
@@ -138,7 +138,7 @@ refuse, return 423 for a while, or hang. Test names quote the ID.
 - **GE-2** (unit) The transformation for slot n contains the cleaned prompt, slot n's variation and
   `seed_n`; the 4 slots give 4 different transformations; the same input always gives the same output.
 - **GE-3** (integration) A successful concept:
-  - becomes READY with a public id under `admuse/<workspaceId>/<projectId>/concepts/`;
+  - becomes READY with a public id under `admuvo/<workspaceId>/<projectId>/concepts/`;
   - its receipt is DONE;
   - the balance is down by exactly 2.
 - **GE-4** (integration) Double click and retry:

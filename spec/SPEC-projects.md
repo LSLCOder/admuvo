@@ -1,4 +1,4 @@
-# Spec: projects - AdMuse V1
+# Spec: projects - Admuvo V1
 
 Status: approved (2026-12-17)
 Module: `projects` (see `spec/capability-map.md`). Depends on: `workspaces`.
@@ -35,7 +35,7 @@ request bodies over 4.5 MB, below the 10 MB limit.
    clear message, before anything is sent.
 2. **`createUploadSignature()`** (server action): checks auth and the daily limit, makes a new
    `projectId` (cuid), and signs these parameters:
-   - `folder` = `admuse/<workspaceId>/<projectId>`
+   - `folder` = `admuvo/<workspaceId>/<projectId>`
    - `public_id` = `original`
    - `allowed_formats` = `jpg,png,webp`
    - the incoming transformation `c_limit,w_3000,h_3000`
@@ -59,7 +59,7 @@ model Project {
   workspaceId       String
   createdBy         String                         // Clerk user id
   name              String
-  originalPublicId  String                         // admuse/<workspaceId>/<id>/original
+  originalPublicId  String                         // admuvo/<workspaceId>/<id>/original
   width             Int
   height            Int
   format            String                         // jpg | png | webp
@@ -80,7 +80,7 @@ model UploadCount {                                // daily upload limit, one ro
 
 model AssetCleanup {                               // Cloudinary folders still to delete
   id        String   @id @default(cuid())
-  prefix    String   @unique                       // admuse/<workspaceId>/<projectId>/
+  prefix    String   @unique                       // admuvo/<workspaceId>/<projectId>/
   attempts  Int      @default(0)
   lastError String?
   createdAt DateTime @default(now())
@@ -116,7 +116,7 @@ model AssetCleanup {                               // Cloudinary folders still t
 
 **Delete:**
 1. Delete the project row; cascade removes its child rows.
-2. Delete the Cloudinary prefix `admuse/<workspaceId>/<projectId>/` with the Admin API.
+2. Delete the Cloudinary prefix `admuvo/<workspaceId>/<projectId>/` with the Admin API.
 3. If step 2 fails, write an `AssetCleanup` row. The daily cron `app/api/cron/daily` (from
    credits) retries it, up to 5 attempts.
 
@@ -132,7 +132,7 @@ The user never waits on Cloudinary to see the project gone.
 ## Success Criteria
 Integration tests run against real Postgres; the Cloudinary Admin API and signing are faked unless
 noted. Test names quote the ID.
-- **PR-1** (integration) The signature's `folder` is always `admuse/<ctx.workspaceId>/<new id>`. It
+- **PR-1** (integration) The signature's `folder` is always `admuvo/<ctx.workspaceId>/<new id>`. It
   includes `allowed_formats=jpg,png,webp` and the `c_limit,w_3000,h_3000` incoming transformation.
   Any folder, id or workspace sent by the client is ignored.
 - **PR-2** (integration) `createProject` with a `projectId` whose asset is missing, or that was

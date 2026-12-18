@@ -1,4 +1,4 @@
-# Spec: workspaces - AdMuse V1
+# Spec: workspaces - Admuvo V1
 
 Status: approved (2026-12-15)
 Module: `workspaces` (see `spec/capability-map.md`). Depends on: nothing.

@@ -1,5 +1,5 @@
 # Workflow
-Project: admuse
+Project: admuvo
 Feature: initial product V1  (spec: spec/capability-map.md -> spec/SPEC-<module>.md)
 Stage: 5 Build (TDD)
 Next: credits finished on v1-credits (reviewed, tests green); waiting on merge choice, then projects (Phase 3)

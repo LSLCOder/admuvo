@@ -1,4 +1,4 @@
-# Spec: credits - AdMuse V1
+# Spec: credits - Admuvo V1
 
 Status: approved (2026-12-16)
 Module: `credits` (see `spec/capability-map.md`). Depends on: `workspaces`.
