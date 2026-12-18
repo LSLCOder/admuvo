@@ -42,6 +42,6 @@ describe('credits config', () => {
     expect(() => parseEnv({ ...base, VERCEL_ENV: 'preview' })).not.toThrow()
     expect(errorOf({ ...base, VERCEL_ENV: 'production' })).toContain('CRON_SECRET')
     expect(errorOf({ ...base, VERCEL_ENV: 'production', CRON_SECRET: '' })).toContain('CRON_SECRET')
-    expect(() => parseEnv({ ...base, VERCEL_ENV: 'production', CRON_SECRET: 's' })).not.toThrow()
+    expect(() => parseEnv({ ...base, VERCEL_ENV: 'production', CRON_SECRET: 's', CLOUDINARY_URL: 'cloudinary://k:s@c' })).not.toThrow()
   })
 })

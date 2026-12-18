@@ -18,6 +18,7 @@ model Workspace {
   clerkUserId String?       @unique // set for PERSONAL
   clerkOrgId  String?       @unique // set for ORG
   createdAt   DateTime      @default(now())
+  projects    Project[]
 }
 
 model CreditEntry {                 // append-only ledger; balance = SUM(amount)
@@ -76,4 +77,38 @@ enum ReceiptStatus {
   WAITING
   DONE
   FAILED
+}
+
+model Project {
+  id                String    @id // the projectId signed in step 2
+  workspaceId       String
+  createdBy         String // Clerk user id
+  name              String
+  originalPublicId  String // admuvo/<workspaceId>/<id>/original
+  width             Int
+  height            Int
+  format            String // jpg | png | webp
+  bytes             Int
+  approvedVersionId String? // set by chat-editing's approve action
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  workspace         Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@index([workspaceId, updatedAt])
+}
+
+model UploadCount { // daily upload limit, one row per user per UTC day
+  clerkUserId String
+  day         DateTime @db.Date
+  count       Int      @default(0)
+
+  @@id([clerkUserId, day])
+}
+
+model AssetCleanup { // Cloudinary folders still to delete
+  id        String   @id @default(cuid())
+  prefix    String   @unique // admuvo/<workspaceId>/<projectId>/
+  attempts  Int      @default(0)
+  lastError String?
+  createdAt DateTime @default(now())
 }

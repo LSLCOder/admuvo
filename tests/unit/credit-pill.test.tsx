@@ -38,6 +38,13 @@ describe('credit pill', () => {
     expect(renderToStaticMarkup(await CreditPill())).toContain('5')
   })
 
+  it('CR-13 the total and the word sit in one flex item, so the space between them is kept', async () => {
+    vi.mocked(getBalanceOnce).mockResolvedValueOnce({ paused: false, total: 30, resetsAt: new Date('2027-01-01T00:00:00Z') } as never)
+    const html = renderToStaticMarkup(await CreditPill())
+    // A leading space in its own flex item collapses ("30credits"); inside one span it is kept.
+    expect(html).toMatch(/<span>(<!-- -->)?<span[^>]*>30<\/span>(<!-- -->)? credits · resets Jan 1(<!-- -->)?<\/span>/)
+  })
+
   it('CR-13 a Next interrupt (redirect) is rethrown, not swallowed', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.mocked(getBalanceOnce).mockImplementationOnce(async () => redirect('/sign-in'))

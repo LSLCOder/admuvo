@@ -7,11 +7,11 @@ criterion (WS-, CR-, PR-, GE-, CE-, FI-) has a passing test (or a recorded manua
 all pass.
 
 ## Next Step
-Build credits (Phase 2) task by task with subagent-driven development; user still to set the Clerk
-Dashboard org creation limit to 1 (WS-10).
+Merge projects (branch v1-projects) per the user's choice, then write the generation plan (Phase 4);
+G0 spike spends real Cloudinary quota: ask first.
 
 ## Current Phase
-Phase 2
+Phase 3 (built and reviewed; awaiting merge)
 
 ## How this plan works
 - This file is the **roadmap**: every module's tasks with the success criteria each one proves, in
@@ -28,7 +28,7 @@ Phase 2
 ### Phase 0: Prerequisites (user actions)
 - [x] U1 One Neon database in `.env.local` as `DATABASE_URL` (dev, tests in schema `test`, deploys)
 - [x] U2 Put Clerk keys (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`) in `.env.local`
-- [ ] U3 Before Phase 3: `CLOUDINARY_URL`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`,
+- [x] U3 Before Phase 3: `CLOUDINARY_URL`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`,
       `NEXT_PUBLIC_CLOUDINARY_API_KEY`
 - [ ] U4 Before Phase 5: a Claude Console account and `ANTHROPIC_API_KEY` (or `ant auth login`
       locally), with a spend limit set in the Console
@@ -42,28 +42,28 @@ Note: built on branch `v1-workspaces`; all tasks reviewed; WS-10 E2E waits on th
 - [x] W3 Role mapping + policy `can()` - WS-5, WS-6
 - [x] W4 `getAuthContext()`, `Unauthorized`, workspace upsert under concurrency, `scoped()` helper - WS-2, WS-3, WS-4, WS-7
 - [x] W5 Design tokens + fonts, `proxy.ts`, ClerkProvider (appearance), sign-in/up, app layout header with OrganizationSwitcher, team page, minimal landing; build passes - WS-12
-- [ ] W6 **[ASK]** (dev instance: orgs enabled + limit 20 done; per-user creation limit 1 = user sets in Dashboard) Clerk instance settings: read + dry-run, then org creation limit 1 and membership limit 20 - WS-10 (config)
+- [x] W6 **[ASK]** (dev instance: orgs enabled + limit 20 done; per-user creation limit 1 = user sets in Dashboard) Clerk instance settings: read + dry-run, then org creation limit 1 and membership limit 20 - WS-10 (config)
 - [x] W7 E2E: `@clerk/testing` setup (**[ASK]** create 2 test users in the Clerk dev instance), journeys - WS-1, WS-8, WS-9, WS-10 (E2E)
 - **Status:** complete
 
-### Phase 2: credits (detailed plan: docs/superpowers/plans/2026-12-17-credits.md; branch v1-credits)
-- [ ] C1 Config (allowances, bonus, pause %, stuck minutes) + price table - CR-10, CR-17
-- [ ] C2 `CreditEntry` / `Receipt` models + append-only trigger migration - CR-16
-- [ ] C3 Pure ledger math: bucket balances, monthly-first split, rollover/expiry amounts, `resetsAt` - CR-9 (unit), CR-11 (unit part)
-- [ ] C4 `reserve()`: workspace row lock, key replay / `key_conflict`, rollover + welcome grant, insufficient check - CR-1, CR-2, CR-3, CR-7, CR-8, CR-9, CR-11, CR-13
-- [ ] C5 `settle()`, `sweepStuck()`, `app/api/cron/daily` + `vercel.json` cron - CR-4, CR-5, CR-6, CR-15
-- [ ] C6 Budget guard (Cloudinary usage, 5 min cache, 1 h stale, fail-open) - CR-12
-- [ ] C7 `getBalance()` / `getActivity()`, CreditPill in header, `/app/activity` page - CR-13, CR-14
-- **Status:** in_progress
+### Phase 2: credits (merged to master 2026-12-18; detailed plan: docs/superpowers/plans/2026-12-17-credits.md)
+- [x] C1 Config (allowances, bonus, pause %, stuck minutes) + price table - CR-10, CR-17
+- [x] C2 `CreditEntry` / `Receipt` models + append-only trigger migration - CR-16
+- [x] C3 Pure ledger math: bucket balances, monthly-first split, rollover/expiry amounts, `resetsAt` - CR-9 (unit), CR-11 (unit part)
+- [x] C4 `reserve()`: workspace row lock, key replay / `key_conflict`, rollover + welcome grant, insufficient check - CR-1, CR-2, CR-3, CR-7, CR-8, CR-9, CR-11, CR-13
+- [x] C5 `settle()`, `sweepStuck()`, `app/api/cron/daily` + `vercel.json` cron - CR-4, CR-5, CR-6, CR-15
+- [x] C6 Budget guard (Cloudinary usage, 5 min cache, 1 h stale, fail-open) - CR-12
+- [x] C7 `getBalance()` / `getActivity()`, CreditPill in header, `/app/activity` page - CR-13, CR-14
+- **Status:** complete
 
-### Phase 3: projects
-- [ ] P1 Cloudinary server client + fake provider switch (`ADMUVO_FAKE_PROVIDERS`, refused when `VERCEL_ENV=production`)
-- [ ] P2 Upload rules (shared pure checks) + `Project` / `UploadCount` / `AssetCleanup` models - PR-4
-- [ ] P3 `createUploadSignature()` + daily upload limit - PR-1, PR-6, PR-13
-- [ ] P4 `createProject()` with Admin API re-check, replay-safe - PR-2, PR-3, PR-5, PR-12
-- [ ] P5 `getProject` / list / rename / delete + asset cleanup in the daily cron - PR-7, PR-8, PR-9, PR-10, PR-11
-- [ ] P6 Pages `/app`, `/app/new`, `/app/projects/[id]` shell + E2E - PR-14, PR-15
-- **Status:** pending
+### Phase 3: projects (detailed plan: docs/superpowers/plans/2026-12-18-projects.md; branch v1-projects)
+- [x] P1 Cloudinary server client + fake provider switch (`ADMUVO_FAKE_PROVIDERS`, refused when `VERCEL_ENV=production`)
+- [x] P2 Upload rules (shared pure checks) + `Project` / `UploadCount` / `AssetCleanup` models - PR-4
+- [x] P3 `createUploadSignature()` + daily upload limit - PR-1, PR-6, PR-13
+- [x] P4 `createProject()` with Admin API re-check, replay-safe - PR-2, PR-3, PR-5, PR-12
+- [x] P5 `getProject` / list / rename / delete + asset cleanup in the daily cron - PR-7, PR-8, PR-9, PR-10, PR-11
+- [x] P6 Pages `/app`, `/app/new`, `/app/projects/[id]` shell + E2E - PR-14, PR-15
+- **Status:** complete
 
 ### Phase 4: generation
 - [ ] G0 **[ASK]** Spike (a few real generations): confirm generative AI works on the Cloudinary plan; try `background_removal -> dropshadow -> gen_background_replace`; record the result in findings.md
@@ -136,6 +136,17 @@ Note: built on branch `v1-workspaces`; all tasks reviewed; WS-10 E2E waits on th
 - Later: lock-free fast path for the header balance (large orgs); mobile ActivityTable as stacked rows (stage 6
   polish); createdAt is stamped at tx start, so a row written mid-read can be skipped by an open cursor.
 - Never commit `prisma/migrations/migration_lock.toml` line-ending churn.
+
+## Carry into generation / chat-editing (from projects, 2026-12-18)
+- Turn on **Strict Transformations** in the Cloudinary console before launch; all delivery URLs are now
+  signed (`imageUrl(publicId, 'thumb'|'page')`), and generation/finishing URLs must be signed too.
+- PR-7 second half: when `Version` exists, look up the approved version's public id for list thumbnails.
+- Cron cleanup: skip a >2 h pending prefix if a `Project` now exists for it (tiny race).
+- `e2e/global.setup.ts` imports `@neondatabase/serverless` (transitive only); add as devDependency (ask).
+- Integration tests set `ADMUVO_FAKE_PROVIDERS` with `vi.hoisted` (a plain assignment runs too late).
+- `.gitattributes` keeps migrations LF; `db:migrate:new` should work again (if the scratch schema
+  still complains, resetting `migrations_dev` only is allowed).
+- `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` / `_API_KEY` are optional; the server derives both from `CLOUDINARY_URL`.
 
 ## Errors Encountered
 | Error | Resolution |

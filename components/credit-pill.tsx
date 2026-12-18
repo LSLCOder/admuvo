@@ -45,10 +45,11 @@ export async function CreditPill() {
       {balance.paused ? (
         <span className="font-medium text-ink">Paused - AI busy</span>
       ) : (
-        <>
+        // One flex item: a leading space in a separate flex item collapses ("30credits").
+        <span>
           <span className="font-medium tabular-nums text-credit">{balance.total}</span>
-          <span>{` ${creditsWord(balance.total)} · resets ${formatResetDate(balance.resetsAt)}`}</span>
-        </>
+          {` ${creditsWord(balance.total)} · resets ${formatResetDate(balance.resetsAt)}`}
+        </span>
       )}
     </Link>
   )
