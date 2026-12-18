@@ -41,7 +41,7 @@ test('PR-14 upload a JPG, see it, find it first in the list, rename it, delete i
     const newName = `E2E renamed ${Date.now()}`
     await page.getByRole('button', { name: 'Rename project' }).click()
     await page.getByLabel('Project name').fill(newName)
-    await page.getByRole('button', { name: 'Save name' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: newName })).toBeVisible()
     await page.goto('/app')
     await expect(page.getByTestId('project-card').first()).toContainText(newName)
@@ -62,13 +62,18 @@ test('PR-14 upload a JPG, see it, find it first in the list, rename it, delete i
     await expect(page.getByRole('heading', { name: 'Project not found' })).toBeVisible()
   } finally {
     if (projectUrl) {
-      // A failed assertion must not leave the project (and its Cloudinary asset) behind.
-      await page.goto(projectUrl)
-      const del = page.getByRole('button', { name: 'Delete project' })
-      if (await del.isVisible().catch(() => false)) {
-        await del.click()
-        await page.getByRole('button', { name: 'Yes, delete project' }).click()
-        await page.waitForURL(/\/app$/).catch(() => {})
+      // A failed assertion must not leave the project (and its Cloudinary asset) behind. The cleanup
+      // has its own try/catch so it never masks the original failure.
+      try {
+        await page.goto(projectUrl)
+        const del = page.getByRole('button', { name: 'Delete project' })
+        if (await del.isVisible()) {
+          await del.click()
+          await page.getByRole('button', { name: 'Yes, delete project' }).click()
+          await page.waitForURL(/\/app$/)
+        }
+      } catch (cleanupError) {
+        console.error('E2E cleanup failed; the project may need a manual delete:', projectUrl, cleanupError)
       }
     }
   }
@@ -82,7 +87,11 @@ test('PR-15 a 300x300 image shows the too-small message on /app/new and uploads 
   await signInAs(page, 'admin')
   await page.goto('/app/new')
   await page.locator('input[type="file"]').setInputFiles(path.join(FIXTURES, 'tiny.jpg'))
-  await expect(page.getByText('The image is too small: the short side must be at least 512 px.')).toBeVisible()
+  await expect(
+    page.getByText(
+      'The image is too small: the short side must be at least 512 px (very wide or tall images are scaled down to 3000 px first).',
+    ),
+  ).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/upload-error.png` })
   await page.waitForTimeout(500)
   expect(toCloudinary).toEqual([])

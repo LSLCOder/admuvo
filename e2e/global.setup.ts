@@ -1,4 +1,5 @@
 import { clerkSetup } from '@clerk/testing/playwright'
+import { neon } from '@neondatabase/serverless'
 import { createClerkClient } from '@clerk/nextjs/server'
 import { test as setup } from '@playwright/test'
 import { ADMIN_EMAIL, INVITEE_EMAIL, MEMBER_EMAIL, TEST_ORG_NAME } from './helpers/users'
@@ -32,6 +33,13 @@ setup('provision Clerk dev test users and org', async () => {
   if (!has(member.id)) {
     await clerk.organizations.createOrganizationMembership({ organizationId: org.id, userId: member.id, role: 'org:member' })
   }
+
+  // PR-6: reset today's (and any earlier) upload counts of the e2e users in schema `e2e`, so repeated
+  // runs never hit the daily upload limit. Schema-qualified: pooled connections report `public`.
+  const databaseUrl = process.env.DATABASE_URL
+  if (!databaseUrl) throw new Error('DATABASE_URL is not set')
+  const sql = neon(databaseUrl)
+  await sql`DELETE FROM "e2e"."UploadCount" WHERE "clerkUserId" IN (${admin.id}, ${member.id})`
 
   // WS-10 may leave behind a second org when the Dashboard creation limit is unset; remove strays.
   const strays = await clerk.organizations.getOrganizationList({ query: 'E2E Second', limit: 50 })
